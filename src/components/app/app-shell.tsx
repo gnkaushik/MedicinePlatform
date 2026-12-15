@@ -51,7 +51,7 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
         <div className="mt-auto border-t border-line p-4">
           <div className="mb-3 flex items-center gap-3 px-2 py-2">
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-mint text-xs font-bold text-brand" aria-hidden="true">{initials(user.name)}</span>
-            <span className="min-w-0"><span className="block truncate text-sm font-semibold text-ink">{user.name}</span><span className="block truncate text-xs text-slate-500">{user.email}</span></span>
+            <span className="min-w-0"><span className="block truncate text-sm font-semibold text-ink">{user.name}</span><span className="block truncate text-xs text-slate-500">{user.phone ?? user.email}</span></span>
           </div>
           <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" onClick={handleSignOut}>
             <LogOut size={18} aria-hidden="true" /> Sign out
