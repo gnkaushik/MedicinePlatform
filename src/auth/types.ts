@@ -29,8 +29,9 @@ export type RegistrationDetails = {
   phone: string;
   gender: string;
   dateOfBirth: string;
+  heightFeet: string;
   heightInches: string;
-  weightPounds: string;
+  weightKg: string;
   maritalStatus: string;
   address: string;
   addressLine2: string;
