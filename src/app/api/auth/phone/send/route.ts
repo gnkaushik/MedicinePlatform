@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isMsg91Configured, normalizePhone, sendMsg91Otp } from "@/auth/msg91";
+import { isFast2SmsConfigured, normalizePhone, sendFast2SmsOtp } from "@/auth/fast2sms";
 
 const DEMO_PHONE = "+919876543210";
 
@@ -11,9 +11,9 @@ export async function POST(request: Request) {
 
     if (phone === DEMO_PHONE) return NextResponse.json({ ok: true, demo: true });
 
-    if (!isMsg91Configured()) return NextResponse.json({ error: "MSG91 is not configured for sending real OTP messages." }, { status: 503 });
+    if (!isFast2SmsConfigured()) return NextResponse.json({ error: "Fast2SMS is not configured for sending real OTP messages." }, { status: 503 });
 
-    await sendMsg91Otp(phone);
+    await sendFast2SmsOtp(phone);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Phone OTP send failed", error);

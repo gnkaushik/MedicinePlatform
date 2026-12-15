@@ -15,6 +15,7 @@ type AuthContextValue = {
 
 const SESSION_KEY = "medicine-platform-session";
 const REGISTERED_USERS_KEY = "medicine-platform-registered-users";
+const DEMO_PHONE = "+919876543210";
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function readSession(storage: Storage): AuthSession | null {
@@ -52,6 +53,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
       : await signInWithEmailMockService(credentials);
     const authenticatedUser = credentials.method === "phone"
       ? readRegisteredUsers().find((registeredUser) => registeredUser.phone === credentials.phone)
+        ?? (credentials.phone === DEMO_PHONE ? session.user : null)
       : session.user;
 
     if (!authenticatedUser) {

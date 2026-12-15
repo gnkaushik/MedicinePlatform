@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isMsg91Configured, normalizePhone, verifyMsg91Otp } from "@/auth/msg91";
+import { isFast2SmsConfigured, normalizePhone, verifyFast2SmsOtp } from "@/auth/fast2sms";
 
 const DEMO_PHONE = "+919876543210";
 const DEMO_OTP = "123456";
@@ -15,10 +15,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ user: { id: phone, name: "Demo user", email: "", phone } });
     }
 
-    if (!isMsg91Configured()) return NextResponse.json({ error: "MSG91 is not configured for real phone authentication." }, { status: 503 });
+    if (!isFast2SmsConfigured()) return NextResponse.json({ error: "Fast2SMS is not configured for real phone authentication." }, { status: 503 });
 
-    const verification = await verifyMsg91Otp(phone, otp);
-    if (verification?.type !== "success") return NextResponse.json({ error: "That OTP is invalid or expired." }, { status: 401 });
+    await verifyFast2SmsOtp(phone, otp);
 
     return NextResponse.json({ user: { id: phone, name: "Mobile user", email: "", phone } });
   } catch (error) {
