@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/auth/auth-context";
-import { CartProvider } from "@/cart/cart-context";
-import { OrderFlowProvider } from "@/orders/order-context";
 import { HealthcareBookingProvider } from "@/services/booking-context";
 import "./globals.css";
 
@@ -9,12 +7,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.URL ?? "http://localhost:3000"),
   applicationName: "Medicine Platform",
   title: "Medicine Platform | Everyday care, made clearer",
-  description: "Browse everyday medicines, book doctor consultations, and explore home collection lab tests in one calm healthcare experience.",
+  description: "Explore home collection lab tests and manage your healthcare account in one calm experience.",
   openGraph: {
     type: "website",
     siteName: "Medicine Platform",
     title: "Medicine Platform | Everyday care, made clearer",
-    description: "Browse everyday medicines, book doctor consultations, and explore home collection lab tests in one calm healthcare experience."
+    description: "Explore home collection lab tests and manage your healthcare account in one calm experience."
   }
 };
 
@@ -23,7 +21,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body><AuthProvider><CartProvider><OrderFlowProvider><HealthcareBookingProvider>{children}</HealthcareBookingProvider></OrderFlowProvider></CartProvider></AuthProvider></body>
+      <body><AuthProvider><HealthcareBookingProvider>{children}</HealthcareBookingProvider></AuthProvider></body>
     </html>
   );
 }
