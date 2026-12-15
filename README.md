@@ -22,6 +22,12 @@ npm ci
 npm run dev
 ```
 
+### Real mobile OTP setup
+
+Mobile sign-in uses Twilio Verify through server-side Next.js API routes. Copy `.env.example` to `.env.local` and add the Account SID, Auth Token, and Verify Service SID from your Twilio project. Never expose these values in client-side code or commit `.env.local`.
+
+Phone numbers must use international format, for example `+919876543210`. Twilio Verify sends and validates the OTP; the app does not generate or accept a fixed demo code.
+
 Visit `http://localhost:3000`. Sign in with any valid email address and a password of at least 8 characters. The mock sign-in accepts any credentials that meet those client-side requirements. Use `error@medicineplatform.test` to preview the sign-in error state.
 
 The Home and Medicines pages are also available without signing in. The catalog uses sample products and INR prices. Cart, checkout details, and mock orders use shared in-memory state; no payment or real fulfillment is provided. The prescription picker retains only file metadata in the browser session and never sends file contents to a backend.
@@ -40,6 +46,8 @@ npm run build
 ```
 
 Every pull request targeting `main`, and every push to `main`, runs the same lint and production build through GitHub Actions.
+
+For local UI testing without Twilio credentials, only the test mobile number `9876543210` uses OTP `123456`. Other mobile numbers require Twilio values in `.env.local` and receive real SMS messages. A first successful verification opens registration; subsequent verified sign-ins use the saved mobile account.
 
 ## Netlify deployment
 

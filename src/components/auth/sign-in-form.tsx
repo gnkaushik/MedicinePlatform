@@ -5,6 +5,7 @@ import { HeartPulse, LoaderCircle, Mail, ShieldCheck, Smartphone } from "lucide-
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/auth/auth-context";
+import { normalizePhoneInput } from "@/auth/service";
 
 type LoginMethod = "phone" | "email";
 
@@ -12,10 +13,11 @@ const inputClass = "w-full rounded-xl border border-line bg-white px-4 py-3 text
 
 export function SignInForm() {
   const router = useRouter();
-  const { signIn } = useAuth();
+  const { sendPhoneOtp, signIn } = useAuth();
   const [method, setMethod] = useState<LoginMethod>("phone");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState("9876543210");
   const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
@@ -25,6 +27,8 @@ export function SignInForm() {
   function switchMethod(nextMethod: LoginMethod) {
     setMethod(nextMethod);
     setError(null);
+    setOtpSent(false);
+    setOtp("");
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -32,12 +36,25 @@ export function SignInForm() {
     setError(null);
 
     if (method === "phone") {
-      const normalizedPhone = phone.replace(/[\s()-]/g, "");
-      if (!/^\+?[1-9]\d{9,14}$/.test(normalizedPhone)) {
+      const normalizedPhone = normalizePhoneInput(phone);
+      if (!/^\+[1-9]\d{9,14}$/.test(normalizedPhone)) {
         setError("Enter a valid mobile number with country code if needed.");
         return;
       }
-      if (!/^\d{6}$/.test(otp)) {
+      if (!otpSent) {
+        setIsSubmitting(true);
+        try {
+          await sendPhoneOtp(normalizedPhone);
+          setOtpSent(true);
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "Unable to send the OTP. Please try again.");
+        } finally {
+          setIsSubmitting(false);
+        }
+        return;
+      }
+
+      if (!/^\d{4,10}$/.test(otp)) {
         setError("Enter the 6-digit OTP sent to your mobile.");
         return;
       }
@@ -47,6 +64,10 @@ export function SignInForm() {
         await signIn({ method: "phone", phone: normalizedPhone, otp, rememberMe });
         router.replace("/app");
       } catch (cause) {
+        if (cause instanceof Error && cause.name === "RegistrationRequiredError") {
+          router.replace(`/register?phone=${encodeURIComponent(normalizedPhone)}`);
+          return;
+        }
         setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again.");
         setIsSubmitting(false);
       }
@@ -99,11 +120,11 @@ export function SignInForm() {
             <label htmlFor="phone" className="mb-2 block text-sm font-semibold text-ink">Mobile number</label>
             <input autoComplete="tel" className={inputClass} disabled={isSubmitting} id="phone" name="phone" onChange={(event) => setPhone(event.target.value)} placeholder="+91 98765 43210" required type="tel" value={phone} />
           </div>
-          <div>
+          {otpSent && <div>
             <label htmlFor="otp" className="mb-2 block text-sm font-semibold text-ink">One-time password</label>
             <input autoComplete="one-time-code" className={inputClass} disabled={isSubmitting} id="otp" inputMode="numeric" maxLength={6} name="otp" onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Enter 6-digit OTP" required type="text" value={otp} />
-            <p className="mt-2 text-xs text-slate-500">Demo OTP: 123456</p>
-          </div>
+            <p className="mt-2 text-xs text-slate-500">The OTP was sent by SMS. It expires shortly.</p>
+          </div>}
         </> : <>
           <div>
             <label htmlFor="email" className="mb-2 block text-sm font-semibold text-ink">Email address</label>
@@ -123,11 +144,11 @@ export function SignInForm() {
         {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{error}</p>}
 
         <button className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-soft transition hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-75" disabled={isSubmitting} type="submit">
-          {isSubmitting ? <><LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> Signing in...</> : method === "phone" ? "Verify OTP" : "Sign in"}
+          {isSubmitting ? <><LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> {otpSent ? "Verifying..." : "Sending OTP..."}</> : method === "phone" ? otpSent ? "Verify OTP" : "Send OTP" : "Sign in"}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-xs leading-5 text-slate-500">This POC uses mock authentication. Mobile login accepts any valid number with OTP 123456. Email login accepts any valid email and a password with at least 8 characters.</p>
+      <p className="mt-6 text-center text-xs leading-5 text-slate-500">The test number 9876543210 uses OTP 123456. Other mobile numbers receive a real OTP through Twilio Verify.</p>
       <p className="mt-2 text-center text-xs leading-5 text-slate-500">Email error preview: <span className="font-medium text-slate-700">error@medicineplatform.test</span>.</p>
       <p className="mt-8 text-center text-sm text-slate-600">New to the platform? <Link className="font-semibold text-brand hover:text-brandDark focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" href="/">Explore the platform</Link></p>
     </div>

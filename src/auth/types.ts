@@ -22,3 +22,9 @@ export type SignInCredentials =
 export type AuthSession = {
   user: AuthUser;
 };
+
+export type RegistrationDetails = {
+  name: string;
+  email: string;
+  phone: string;
+};
