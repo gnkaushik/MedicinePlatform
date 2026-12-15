@@ -41,11 +41,10 @@ export function SiteHeader() {
           </Link>
         </div>
       </div>
-      <nav aria-label="Service navigation" className="grid grid-cols-4 gap-1 border-t border-line py-2 lg:hidden">
+      <nav aria-label="Service navigation" className="grid grid-cols-2 gap-1 border-t border-line py-2 lg:hidden">
         {publicNavigation.map(({ href, label, icon: Icon, exact }) => {
           const active = exact ? pathname === href : pathname.startsWith(href);
-          const mobileLabel = label === "Consultations" ? "Doctors" : label;
-          return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`inline-flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${active ? "bg-mint text-brand" : "text-slate-600 hover:bg-cloud"}`}><Icon size={16} aria-hidden="true" /><span className="truncate">{mobileLabel}</span></Link>;
+          return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`inline-flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${active ? "bg-mint text-brand" : "text-slate-600 hover:bg-cloud"}`}><Icon size={16} aria-hidden="true" /><span className="truncate">{label}</span></Link>;
         })}
       </nav>
       </div>
