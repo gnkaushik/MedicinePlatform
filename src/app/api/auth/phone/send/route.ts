@@ -1,21 +1,23 @@
 import { NextResponse } from "next/server";
-import { isTwilioConfigured, normalizePhone, sendTwilioOtp, TEST_PHONE } from "@/auth/twilio";
+import { isMsg91Configured, normalizePhone, sendMsg91Otp } from "@/auth/msg91";
+
+const DEMO_PHONE = "+919876543210";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json() as { phone?: unknown };
     const phone = normalizePhone(body.phone);
-    if (!phone) return NextResponse.json({ error: "Enter a valid phone number in international format." }, { status: 400 });
+    if (!phone) return NextResponse.json({ error: "Enter a valid 10-digit Indian mobile number." }, { status: 400 });
 
-    if (!isTwilioConfigured()) {
-      if (phone === TEST_PHONE) return NextResponse.json({ ok: true, demo: true });
-      return NextResponse.json({ error: "Twilio is not configured for sending real OTP messages." }, { status: 503 });
-    }
+    if (phone === DEMO_PHONE) return NextResponse.json({ ok: true, demo: true });
 
-    await sendTwilioOtp(phone);
-    return NextResponse.json({ ok: true, demo: false });
+    if (!isMsg91Configured()) return NextResponse.json({ error: "MSG91 is not configured for sending real OTP messages." }, { status: 503 });
+
+    await sendMsg91Otp(phone);
+    return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Phone OTP send failed", error);
-    return NextResponse.json({ error: "Unable to send the OTP right now. Please try again." }, { status: 502 });
+    const message = error instanceof Error ? error.message : "Unable to send the OTP right now. Please try again.";
+    return NextResponse.json({ error: message }, { status: 502 });
   }
 }

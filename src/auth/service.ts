@@ -3,7 +3,10 @@ import type { AuthSession, SignInCredentials } from "@/auth/types";
 const DEMO_ERROR_EMAIL = "error@medicineplatform.test";
 
 export function normalizePhoneInput(value: string) {
-  const compactPhone = value.replace(/[\s()-]/g, "");
+  const enteredPhone = value.replace(/[\s()-]/g, "");
+  const compactPhone = enteredPhone.startsWith("+91")
+    ? enteredPhone.slice(3)
+    : /^91\d{10}$/.test(enteredPhone) ? enteredPhone.slice(2) : enteredPhone;
   return /^\d{10}$/.test(compactPhone) ? `+91${compactPhone}` : compactPhone;
 }
 

@@ -15,7 +15,7 @@ export function SignInForm() {
   const router = useRouter();
   const { sendPhoneOtp, signIn } = useAuth();
   const [method, setMethod] = useState<LoginMethod>("phone");
-  const [phone, setPhone] = useState("9876543210");
+  const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [email, setEmail] = useState("");
@@ -37,8 +37,8 @@ export function SignInForm() {
 
     if (method === "phone") {
       const normalizedPhone = normalizePhoneInput(phone);
-      if (!/^\+[1-9]\d{9,14}$/.test(normalizedPhone)) {
-        setError("Enter a valid mobile number with country code if needed.");
+      if (!/^\+91[6-9]\d{9}$/.test(normalizedPhone)) {
+        setError("Enter a valid 10-digit Indian mobile number.");
         return;
       }
       if (!otpSent) {
@@ -118,7 +118,7 @@ export function SignInForm() {
         {method === "phone" ? <>
           <div>
             <label htmlFor="phone" className="mb-2 block text-sm font-semibold text-ink">Mobile number</label>
-            <input autoComplete="tel" className={inputClass} disabled={isSubmitting} id="phone" name="phone" onChange={(event) => setPhone(event.target.value)} placeholder="+91 98765 43210" required type="tel" value={phone} />
+            <div className="flex overflow-hidden rounded-xl border border-line bg-white focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10"><span aria-hidden="true" className="inline-flex items-center border-r border-line bg-slate-50 px-4 text-base font-semibold text-slate-600">+91</span><input autoComplete="tel-national" className="min-w-0 flex-1 bg-transparent px-4 py-3 text-ink outline-none placeholder:text-slate-400 disabled:bg-slate-50" disabled={isSubmitting} id="phone" inputMode="numeric" maxLength={10} name="phone" onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="98765 43210" required type="tel" value={phone} /></div>
           </div>
           {otpSent && <div>
             <label htmlFor="otp" className="mb-2 block text-sm font-semibold text-ink">One-time password</label>
@@ -148,7 +148,6 @@ export function SignInForm() {
         </button>
       </form>
 
-      <p className="mt-6 text-center text-xs leading-5 text-slate-500">The test number 9876543210 uses OTP 123456. Other mobile numbers receive a real OTP through Twilio Verify.</p>
       <p className="mt-2 text-center text-xs leading-5 text-slate-500">Email error preview: <span className="font-medium text-slate-700">error@medicineplatform.test</span>.</p>
       <p className="mt-8 text-center text-sm text-slate-600">New to the platform? <Link className="font-semibold text-brand hover:text-brandDark focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" href="/">Explore the platform</Link></p>
     </div>

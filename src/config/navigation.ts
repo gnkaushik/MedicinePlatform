@@ -1,4 +1,4 @@
-import { Activity, House, Microscope, UserRound } from "lucide-react";
+import { House, Microscope, UserRound } from "lucide-react";
 
 export const publicNavigation = [
   { href: "/", label: "Home", icon: House, exact: true },
@@ -6,8 +6,12 @@ export const publicNavigation = [
 ];
 
 export const workspaceNavigation = [
-  { href: "/app", label: "Overview", icon: Activity, exact: true },
+  { href: "/app", label: "Home", icon: House, exact: true },
   { href: "/app/account", label: "Account", icon: UserRound, exact: false }
 ];
 
-export const applicationNavigation = [...publicNavigation, ...workspaceNavigation];
+export const applicationNavigation = [
+  workspaceNavigation[0],
+  publicNavigation[1],
+  workspaceNavigation[1]
+];
