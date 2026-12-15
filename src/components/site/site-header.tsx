@@ -28,11 +28,13 @@ export function SiteHeader() {
               {label}
             </Link>;
           })}
+          {!user && <Link href="/register" className="rounded-xl border border-line px-2 py-2.5 text-sm font-bold text-ink transition hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:ml-2 sm:px-4">Register</Link>}
           <Link href={accountHref} className="rounded-xl bg-brand px-2 py-2.5 text-sm font-bold text-white transition hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:ml-2 sm:px-4">
             {accountLabel}
           </Link>
         </nav>
         <div className="ml-auto flex items-center gap-2 lg:hidden">
+          {!user && <Link href="/register" className="rounded-xl border border-line px-3 py-2.5 text-sm font-bold text-ink transition hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">Register</Link>}
           <Link href={accountHref} className="rounded-xl bg-brand px-3 py-2.5 text-sm font-bold text-white transition hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">
             {isReady && user ? "Workspace" : "Sign in"}
           </Link>
