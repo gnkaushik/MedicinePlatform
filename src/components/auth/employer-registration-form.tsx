@@ -1,0 +1,51 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { HeartPulse, LoaderCircle, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/auth/auth-context";
+
+const inputClass = "box-border h-[50px] w-full rounded-xl border border-line bg-white px-4 text-base text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10";
+const labelClass = "mb-1 block text-sm font-semibold text-ink sm:text-base";
+
+export function EmployerRegistrationForm() {
+  const router = useRouter();
+  const { registerEmployer } = useAuth();
+  const [values, setValues] = useState({ name: "", surname: "", email: "", phone: "", password: "", confirmPassword: "", businessName: "", businessType: "", address: "", addressLine2: "", addressLine3: "", city: "", state: "", postalCode: "", aadhaar: "", pan: "", drivingLicence: "" });
+  const [rememberMe, setRememberMe] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const update = (field: keyof typeof values) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setValues((current) => ({ ...current, [field]: event.target.value }));
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    if (values.password.length < 8) return setError("Password must be at least 8 characters.");
+    if (values.password !== values.confirmPassword) return setError("Passwords do not match.");
+    if (!/^\S+@\S+\.\S+$/.test(values.email)) return setError("Enter a valid email address.");
+    setIsSubmitting(true);
+    try {
+      await registerEmployer(values, rememberMe);
+      router.replace("/app");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to complete employer registration.");
+    } finally { setIsSubmitting(false); }
+  }
+
+  const field = (label: string, key: keyof typeof values, type = "text", required = true) => <div><label className={labelClass} htmlFor={`employer-${key}`}>{label}{required ? " *" : ""}</label><input className={inputClass} id={`employer-${key}`} onChange={update(key)} required={required} type={type} value={values[key]} /></div>;
+
+  return <div className="w-full">
+    <Link href="/" className="mb-6 inline-flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-brand text-white"><HeartPulse size={22} /></span><span className="text-lg font-bold tracking-tight text-ink">Medicine Platform</span></Link>
+    <div className="mb-7"><div className="mb-2 inline-flex items-center gap-2 rounded-full bg-mint px-3 py-1.5 text-xs font-semibold text-brand"><ShieldCheck size={15} /> Employer verification</div><h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">Become an Employer</h1><p className="mt-2 max-w-2xl leading-6 text-slate-600">Create an employer admin account to offer healthcare services on the platform.</p></div>
+    <form className="space-y-6" onSubmit={handleSubmit}>
+      <section className="grid gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 sm:p-6"><h2 className="sm:col-span-2 text-xl font-bold text-ink">Account details</h2>{field("First name", "name")}{field("Last name", "surname")}{field("Email address", "email", "email")}{field("Contact number", "phone", "tel")}{field("Password", "password", "password")}{field("Confirm password", "confirmPassword", "password")}</section>
+      <section className="grid gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 sm:p-6"><h2 className="sm:col-span-2 text-xl font-bold text-ink">Business details</h2>{field("Business / organization name", "businessName")}{<div><label className={labelClass} htmlFor="employer-businessType">Business type *</label><select className={inputClass} id="employer-businessType" onChange={update("businessType")} required value={values.businessType}><option value="">Please select</option><option>Pharmacy</option><option>Diagnostic laboratory</option><option>Hospital / clinic</option><option>Healthcare professional</option><option>Other</option></select></div>}{field("Street address", "address")} {field("Address line 2", "addressLine2", "text", false)}{field("Address line 3", "addressLine3", "text", false)}{field("City", "city")}{field("State / Province", "state")}{field("Postal / Zip code", "postalCode")}</section>
+      <section className="grid gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-3 sm:p-6"><div className="sm:col-span-3"><h2 className="text-xl font-bold text-ink">Identity verification</h2><p className="mt-1 text-sm text-slate-600">All three documents are required for employer verification.</p></div>{field("Aadhaar number", "aadhaar", "text")}{field("PAN number", "pan")}{field("Driving licence number", "drivingLicence")}</section>
+      {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{error}</p>}
+      <label className="inline-flex items-center gap-2.5 text-sm text-slate-600"><input checked={rememberMe} className="size-4 accent-brand" onChange={(event) => setRememberMe(event.target.checked)} type="checkbox" /> Remember me</label>
+      <button className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-soft hover:bg-brandDark disabled:opacity-75" disabled={isSubmitting} type="submit">{isSubmitting ? <><LoaderCircle size={18} className="animate-spin" /> Creating account...</> : "Create employer account"}</button>
+    </form>
+    <p className="mt-5 text-center text-sm text-slate-600">Already have an employer account? <Link className="font-semibold text-brand" href="/sign-in?role=employer">Sign in</Link></p>
+  </div>;
+}

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { requestPhoneOtp, signInWithEmailMockService, signInWithPhoneOtp } from "@/auth/service";
-import type { AuthSession, AuthUser, RegistrationDetails, SignInCredentials } from "@/auth/types";
+import type { AuthSession, AuthUser, EmployerRegistrationDetails, RegistrationDetails, SignInCredentials } from "@/auth/types";
 
 type AuthContextValue = {
   user: AuthUser | null;
@@ -10,6 +10,7 @@ type AuthContextValue = {
   signIn: (credentials: SignInCredentials) => Promise<void>;
   sendPhoneOtp: (phone: string) => Promise<void>;
   registerUser: (details: RegistrationDetails, rememberMe: boolean) => Promise<void>;
+  registerEmployer: (details: EmployerRegistrationDetails, rememberMe: boolean) => Promise<void>;
   getRegistrationDetails: (phone: string) => RegistrationDetails | null;
   signOut: () => void;
 };
@@ -17,6 +18,7 @@ type AuthContextValue = {
 const SESSION_KEY = "medicine-platform-session";
 const REGISTERED_USERS_KEY = "medicine-platform-registered-users";
 const REGISTRATION_DETAILS_KEY = "medicine-platform-registration-details";
+const EMPLOYERS_KEY = "medicine-platform-employers";
 const DEMO_PHONE = "+919876543210";
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -48,6 +50,15 @@ function readSavedRegistrationDetails(): RegistrationDetails[] {
   }
 }
 
+function readEmployers(): Array<EmployerRegistrationDetails & { user: AuthUser }> {
+  try {
+    const value = window.localStorage.getItem(EMPLOYERS_KEY);
+    return value ? (JSON.parse(value) as Array<EmployerRegistrationDetails & { user: AuthUser }>) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function AuthProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isReady, setIsReady] = useState(false);
@@ -65,7 +76,9 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     const authenticatedUser = credentials.method === "phone"
       ? readRegisteredUsers().find((registeredUser) => registeredUser.phone === credentials.phone)
         ?? (credentials.phone === DEMO_PHONE ? session.user : null)
-      : session.user;
+      : credentials.role === "employer"
+        ? readEmployers().find((employer) => employer.email.toLowerCase() === credentials.email.toLowerCase() && employer.password === credentials.password)?.user ?? null
+        : session.user;
 
     if (!authenticatedUser) {
       const error = new Error("Registration required");
@@ -91,12 +104,30 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
       id: details.phone,
       name: [details.name, details.surname].filter(Boolean).join(" "),
       email: details.email,
-      phone: details.phone
+      phone: details.phone,
+      role: "customer"
     };
     const users = readRegisteredUsers().filter((registeredUser) => registeredUser.phone !== details.phone);
     window.localStorage.setItem(REGISTERED_USERS_KEY, JSON.stringify([...users, user]));
     const savedDetails = readSavedRegistrationDetails().filter((saved) => saved.phone !== details.phone);
     window.localStorage.setItem(REGISTRATION_DETAILS_KEY, JSON.stringify([...savedDetails, details]));
+    window.localStorage.removeItem(SESSION_KEY);
+    window.sessionStorage.removeItem(SESSION_KEY);
+    const storage = rememberMe ? window.localStorage : window.sessionStorage;
+    storage.setItem(SESSION_KEY, JSON.stringify({ user }));
+    setUser(user);
+  }, []);
+
+  const registerEmployer = useCallback(async (details: EmployerRegistrationDetails, rememberMe: boolean) => {
+    const user: AuthUser = {
+      id: `employer:${details.email.toLowerCase()}`,
+      name: [details.name, details.surname].filter(Boolean).join(" "),
+      email: details.email,
+      phone: details.phone,
+      role: "employer"
+    };
+    const employers = readEmployers().filter((employer) => employer.email.toLowerCase() !== details.email.toLowerCase());
+    window.localStorage.setItem(EMPLOYERS_KEY, JSON.stringify([...employers, { ...details, user }]));
     window.localStorage.removeItem(SESSION_KEY);
     window.sessionStorage.removeItem(SESSION_KEY);
     const storage = rememberMe ? window.localStorage : window.sessionStorage;
@@ -114,7 +145,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, getRegistrationDetails, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, getRegistrationDetails, signOut]);
+  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, getRegistrationDetails, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, getRegistrationDetails, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

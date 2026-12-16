@@ -3,6 +3,7 @@ export type AuthUser = {
   name: string;
   email: string;
   phone?: string;
+  role?: "customer" | "employer";
 };
 
 export type SignInCredentials =
@@ -17,6 +18,7 @@ export type SignInCredentials =
       email: string;
       password: string;
       rememberMe: boolean;
+      role?: "customer" | "employer";
     };
 
 export type AuthSession = {
@@ -45,4 +47,23 @@ export type RegistrationDetails = {
   emergencyPhone: string;
   takingMedications: string;
   hasAllergies: string;
+};
+
+export type EmployerRegistrationDetails = {
+  name: string;
+  surname: string;
+  email: string;
+  phone: string;
+  password: string;
+  businessName: string;
+  businessType: string;
+  address: string;
+  addressLine2: string;
+  addressLine3: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  aadhaar: string;
+  pan: string;
+  drivingLicence: string;
 };
