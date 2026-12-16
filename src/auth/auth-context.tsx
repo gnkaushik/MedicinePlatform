@@ -10,8 +10,10 @@ type AuthContextValue = {
   signIn: (credentials: SignInCredentials) => Promise<void>;
   sendPhoneOtp: (phone: string) => Promise<void>;
   registerUser: (details: RegistrationDetails, rememberMe: boolean) => Promise<void>;
+  bookPatient: (details: RegistrationDetails) => void;
   registerEmployer: (details: EmployerRegistrationDetails, rememberMe: boolean) => Promise<void>;
   getRegistrationDetails: (phone: string) => RegistrationDetails | null;
+  findPatientByPhone: (phone: string) => RegistrationDetails | null;
   signOut: () => void;
 };
 
@@ -128,6 +130,30 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     setUser(user);
   }, []);
 
+  const bookPatient = useCallback((details: RegistrationDetails) => {
+    if (user?.role !== "employer") {
+      throw new Error("Only employer admins can book for a patient.");
+    }
+
+    const phone = normalizePhoneInput(details.phone);
+    if (!/^\+91[6-9]\d{9}$/.test(phone)) {
+      throw new Error("Enter a valid 10-digit Indian mobile number.");
+    }
+
+    const patientDetails = { ...details, phone };
+    const patient: AuthUser = {
+      id: phone,
+      name: [details.name, details.surname].filter(Boolean).join(" "),
+      email: details.email,
+      phone,
+      role: "customer"
+    };
+    const users = readRegisteredUsers().filter((registeredUser) => normalizePhoneInput(registeredUser.phone ?? "") !== phone);
+    window.localStorage.setItem(REGISTERED_USERS_KEY, JSON.stringify([...users, patient]));
+    const savedDetails = readSavedRegistrationDetails().filter((saved) => normalizePhoneInput(saved.phone) !== phone);
+    window.localStorage.setItem(REGISTRATION_DETAILS_KEY, JSON.stringify([...savedDetails, patientDetails]));
+  }, [user]);
+
   const registerEmployer = useCallback(async (details: EmployerRegistrationDetails, rememberMe: boolean) => {
     const normalizedEmail = details.email.trim().toLowerCase();
     const normalizedPhone = normalizePhoneInput(details.phone);
@@ -148,7 +174,47 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
   }, []);
 
   const getRegistrationDetails = useCallback((phone: string) => {
-    return readSavedRegistrationDetails().find((details) => details.phone === phone) ?? null;
+    const normalizedPhone = normalizePhoneInput(phone);
+    return readSavedRegistrationDetails().find((details) => normalizePhoneInput(details.phone) === normalizedPhone) ?? null;
+  }, []);
+
+  const findPatientByPhone = useCallback((phone: string) => {
+    const normalizedPhone = normalizePhoneInput(phone);
+    if (!/^\+91[6-9]\d{9}$/.test(normalizedPhone)) return null;
+
+    const savedDetails = readSavedRegistrationDetails().find((details) => normalizePhoneInput(details.phone) === normalizedPhone);
+    if (savedDetails) return savedDetails;
+
+    const patient = readRegisteredUsers().find((registeredUser) => normalizePhoneInput(registeredUser.phone ?? "") === normalizedPhone)
+      ?? (normalizedPhone === DEMO_PHONE
+        ? { id: DEMO_PHONE, name: "Demo patient", email: "patient@medicineplatform.test", phone: DEMO_PHONE, role: "customer" as const }
+        : null);
+    if (!patient) return null;
+
+    const nameParts = patient.name.trim().split(/\s+/);
+    return {
+      name: nameParts.slice(0, -1).join(" ") || nameParts[0] || "",
+      surname: nameParts.length > 1 ? nameParts[nameParts.length - 1] : "",
+      email: patient.email,
+      phone: normalizedPhone,
+      gender: "",
+      dateOfBirth: "",
+      heightFeet: "",
+      heightInches: "",
+      weightKg: "",
+      maritalStatus: "",
+      address: "",
+      addressLine2: "",
+      city: "",
+      state: "",
+      postalCode: "",
+      emergencyFirstName: "",
+      emergencyLastName: "",
+      emergencyRelationship: "",
+      emergencyPhone: "",
+      takingMedications: "",
+      hasAllergies: ""
+    };
   }, []);
 
   const signOut = useCallback(() => {
@@ -157,7 +223,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, getRegistrationDetails, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, getRegistrationDetails, signOut]);
+  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, bookPatient, registerEmployer, getRegistrationDetails, findPatientByPhone, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, bookPatient, registerEmployer, getRegistrationDetails, findPatientByPhone, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

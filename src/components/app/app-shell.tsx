@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
-import { HeartPulse, LogOut, UserRoundPen, UserRoundPlus } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { HeartPulse, LogOut, UserRoundPen, UserRoundPlus, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/auth/auth-context";
+import { normalizePhoneInput } from "@/auth/service";
 import { applicationNavigation } from "@/config/navigation";
+import { useHealthcareBooking } from "@/services/booking-context";
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "MP";
@@ -14,8 +16,12 @@ function initials(name: string) {
 export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isReady, signOut } = useAuth();
+  const { user, isReady, signOut, findPatientByPhone } = useAuth();
+  const { startEmployerPatientBooking } = useHealthcareBooking();
   const isLabTestsCatalog = pathname === "/lab-tests";
+  const [isPatientLookupOpen, setIsPatientLookupOpen] = useState(false);
+  const [patientPhone, setPatientPhone] = useState("");
+  const [patientLookupError, setPatientLookupError] = useState<string | null>(null);
 
   useEffect(() => {
     if (isReady && !user) router.replace("/sign-in");
@@ -24,6 +30,35 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
   function handleSignOut() {
     signOut();
     router.replace("/sign-in");
+  }
+
+  function openPatientLookup() {
+    setPatientPhone("");
+    setPatientLookupError(null);
+    setIsPatientLookupOpen(true);
+  }
+
+  function handlePatientLookup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPatientLookupError(null);
+    const normalizedPhone = normalizePhoneInput(patientPhone);
+    if (!/^\+91[6-9]\d{9}$/.test(normalizedPhone)) {
+      setPatientLookupError("Enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+    if (user?.role !== "employer") {
+      setPatientLookupError("Only employer admins can book for a patient.");
+      return;
+    }
+
+    const patient = findPatientByPhone(normalizedPhone);
+    setIsPatientLookupOpen(false);
+    if (patient) {
+      startEmployerPatientBooking(patient, { name: user.name, email: user.email, phone: user.phone });
+      router.push("/lab-tests");
+    } else {
+      router.push(`/app/book-for-patient?phone=${encodeURIComponent(normalizedPhone)}`);
+    }
   }
 
   if (!isReady || !user) {
@@ -69,10 +104,10 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
             <p className="hidden text-sm font-medium text-slate-500 lg:block">{user.role === "employer" ? "Employer admin workspace" : "Care workspace"}</p>
             <div className="ml-auto flex items-center gap-3">
               {user.role === "employer" && <>
-                <Link href="/app/book-for-patient" className="hidden items-center gap-2 rounded-xl border border-brand bg-mint px-3 py-2 text-sm font-semibold text-brand transition hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:inline-flex">
+                <button type="button" onClick={openPatientLookup} className="hidden items-center gap-2 rounded-xl border border-brand bg-mint px-3 py-2 text-sm font-semibold text-brand transition hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:inline-flex">
                   <UserRoundPlus size={16} aria-hidden="true" /> Book For A Patient
-                </Link>
-                <Link aria-label="Book for a patient" title="Book For A Patient" href="/app/book-for-patient" className="grid size-10 place-items-center rounded-xl text-brand transition hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:hidden"><UserRoundPlus size={18} aria-hidden="true" /></Link>
+                </button>
+                <button type="button" aria-label="Book for a patient" title="Book For A Patient" onClick={openPatientLookup} className="grid size-10 place-items-center rounded-xl text-brand transition hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:hidden"><UserRoundPlus size={18} aria-hidden="true" /></button>
               </>}
               <span className="hidden max-w-48 truncate text-sm font-medium text-ink sm:block">{user.role === "employer" ? `${user.name} (Admin)` : user.name}</span>
               {user.role !== "employer" && <>
@@ -103,6 +138,28 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
           </footer>
         </main>
       </div>
+      {isPatientLookupOpen && <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4">
+        <section aria-labelledby="patient-lookup-title" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl sm:p-7" role="dialog">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold text-ink" id="patient-lookup-title">Book For A Patient</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Enter the patient’s mobile number to check whether they already have an account.</p>
+            </div>
+            <button type="button" aria-label="Close" onClick={() => setIsPatientLookupOpen(false)} className="grid size-9 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><X size={18} aria-hidden="true" /></button>
+          </div>
+          <form className="mt-5 space-y-4" onSubmit={handlePatientLookup}>
+            <div>
+              <label className="mb-1 block text-sm font-semibold text-ink" htmlFor="patient-lookup-phone">Patient mobile number</label>
+              <input autoComplete="tel" autoFocus className="h-[50px] w-full rounded-xl border border-line bg-white px-4 text-base text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10" id="patient-lookup-phone" inputMode="tel" onChange={(event) => setPatientPhone(event.target.value)} placeholder="10-digit mobile number" required type="tel" value={patientPhone} />
+            </div>
+            {patientLookupError && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{patientLookupError}</p>}
+            <div className="flex justify-end gap-3">
+              <button type="button" onClick={() => setIsPatientLookupOpen(false)} className="rounded-xl border border-line px-4 py-3 text-sm font-semibold text-slate-600 transition hover:border-brand hover:text-brand">Cancel</button>
+              <button type="submit" className="rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brandDark">Continue</button>
+            </div>
+          </form>
+        </section>
+      </div>}
     </div>
   );
 }
