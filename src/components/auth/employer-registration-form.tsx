@@ -7,8 +7,9 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/auth/auth-context";
 import { normalizePhoneInput } from "@/auth/service";
 
-const inputClass = "box-border h-[50px] w-full rounded-xl border border-line bg-white px-4 text-base text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10";
+const inputClass = "box-border h-[50px] w-full rounded-xl border border-line bg-white px-4 text-base text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:cursor-not-allowed disabled:border-slate-400 disabled:bg-slate-200 disabled:text-slate-700 disabled:opacity-100 disabled:shadow-inner";
 const labelClass = "mb-1 block text-sm font-semibold text-ink sm:text-base";
+const lockedLabelClass = "mb-1 block text-sm font-semibold text-slate-600 sm:text-base";
 
 export function EmployerRegistrationForm({ isEditing = false }: { isEditing?: boolean }) {
   const router = useRouter();
@@ -65,7 +66,7 @@ export function EmployerRegistrationForm({ isEditing = false }: { isEditing?: bo
 
   const field = (label: string, key: keyof typeof values, type = "text", required = true) => {
     const disabled = isEditing && (key === "name" || key === "surname" || key === "email" || key === "phone" || key === "aadhaar" || key === "pan" || key === "drivingLicence");
-    return <div><label className={labelClass} htmlFor={`employer-${key}`}>{label}{required ? " *" : ""}</label><input className={`${inputClass} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500`} disabled={disabled} id={`employer-${key}`} onChange={update(key)} required={required} type={type} value={values[key]} /></div>;
+    return <div><label className={disabled ? lockedLabelClass : labelClass} htmlFor={`employer-${key}`}>{label}{required ? " *" : ""}</label><input className={inputClass} disabled={disabled} id={`employer-${key}`} onChange={update(key)} required={required} type={type} value={values[key]} /></div>;
   };
 
   return <div className="w-full">

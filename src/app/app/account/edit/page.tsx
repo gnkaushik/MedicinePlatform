@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 export default function EditEmployerAccountPage() {
-  return <div className="mx-auto max-w-5xl">
+  return <div className="mx-auto max-w-7xl">
     <EmployerRegistrationForm isEditing />
   </div>;
 }

@@ -20,6 +20,7 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
   const { startEmployerPatientBooking } = useHealthcareBooking();
   const isLabTestsCatalog = pathname === "/lab-tests";
   const isAccountPage = pathname === "/app/account";
+  const isEmployerAccountEdit = pathname === "/app/account/edit";
   const [isPatientLookupOpen, setIsPatientLookupOpen] = useState(false);
   const [patientLookupAction, setPatientLookupAction] = useState<"book" | "edit">("book");
   const [patientPhone, setPatientPhone] = useState("");
@@ -148,7 +149,7 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
             {user.role === "employer" && <button type="button" aria-label="Edit patient details" onClick={() => openPatientLookup("edit")} className="inline-flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><UserRoundPen size={16} aria-hidden="true" /><span className="truncate">Edit patients</span></button>}
           </nav>
         </header>
-        <main className={`mx-auto w-full ${isLabTestsCatalog || isAccountPage ? "max-w-7xl" : "max-w-6xl"} px-5 sm:px-8 ${isLabTestsCatalog ? "py-8 sm:py-10" : isAccountPage ? "py-3 sm:py-4" : "py-5 sm:py-6"}`}>
+        <main className={`mx-auto w-full ${isLabTestsCatalog || isAccountPage || isEmployerAccountEdit ? "max-w-7xl" : "max-w-6xl"} px-5 sm:px-8 ${isLabTestsCatalog ? "py-8 sm:py-10" : isAccountPage ? "py-3 sm:py-4" : "py-5 sm:py-6"}`}>
           {children}
           <footer className={`flex items-center justify-between gap-4 border-t border-line text-xs text-slate-500 ${isLabTestsCatalog ? "mt-16 pt-5" : isAccountPage ? "mt-4 pt-3" : "mt-8 pt-5"}`}>
             <span>Medicine Platform POC</span>

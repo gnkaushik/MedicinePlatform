@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { HeartPulse, LoaderCircle, ShieldCheck } from "lucide-react";
+import { ArrowLeft, HeartPulse, LoaderCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,8 +10,9 @@ import { normalizePhoneInput } from "@/auth/service";
 import type { RegistrationDetails } from "@/auth/types";
 import { useHealthcareBooking } from "@/services/booking-context";
 
-const inputClass = "box-border h-[50px] w-full min-w-0 rounded-xl border border-line bg-white px-4 py-0 text-base leading-normal text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:bg-slate-50";
+const inputClass = "box-border h-[50px] w-full min-w-0 rounded-xl border border-line bg-white px-4 py-0 text-base leading-normal text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:cursor-not-allowed disabled:border-slate-400 disabled:bg-slate-200 disabled:text-slate-700 disabled:opacity-100 disabled:shadow-inner read-only:cursor-not-allowed read-only:border-slate-400 read-only:bg-slate-200 read-only:text-slate-700 read-only:opacity-100 read-only:shadow-inner";
 const labelClass = "mb-1 block text-base font-semibold leading-6 text-ink sm:text-lg";
+const lockedLabelClass = "mb-1 block text-base font-semibold leading-6 text-slate-600 sm:text-lg";
 
 export function RegistrationForm({ adminBooking = false }: Readonly<{ adminBooking?: boolean }>) {
   const router = useRouter();
@@ -74,11 +75,6 @@ export function RegistrationForm({ adminBooking = false }: Readonly<{ adminBooki
   useEffect(() => {
     if (adminBooking && isReady && user?.role !== "employer") {
       router.replace("/app");
-      return;
-    }
-    if (isEditing) {
-      if (!isReady) return;
-      router.replace(user ? "/app" : "/sign-in");
       return;
     }
     if (isAdminEditing) {
@@ -182,7 +178,7 @@ export function RegistrationForm({ adminBooking = false }: Readonly<{ adminBooki
     }
   }
 
-  if (isEditing || ((adminBooking || isAdminEditing) && isReady && user?.role !== "employer")) return null;
+  if ((isEditing && isReady && user?.role === "employer") || ((adminBooking || isAdminEditing) && isReady && user?.role !== "employer")) return null;
 
   return (
     <div className="w-full">
@@ -195,6 +191,9 @@ export function RegistrationForm({ adminBooking = false }: Readonly<{ adminBooki
           <button autoFocus className="mt-6 w-full rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2" onClick={() => router.replace(isAdminEditing ? "/app/account" : isEditing || adminBooking ? "/app" : "/")} type="button">OK</button>
         </section>
       </div>}
+      <Link href={isEditing || isAdminEditing ? "/app/account" : adminBooking ? "/app" : "/"} className="mb-6 flex w-fit items-center gap-2 rounded-lg py-1 text-sm font-semibold text-slate-600 transition hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">
+        <ArrowLeft size={18} aria-hidden="true" /> Back
+      </Link>
       <Link href="/" className="mb-4 inline-flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4" aria-label="Medicine Platform home">
         <span className="grid size-11 place-items-center rounded-2xl bg-brand text-white shadow-soft"><HeartPulse size={22} strokeWidth={2.5} /></span>
         <span className="text-lg font-bold tracking-tight text-ink">Medicine Platform</span>
@@ -208,20 +207,20 @@ export function RegistrationForm({ adminBooking = false }: Readonly<{ adminBooki
       </div>
       <form className="space-y-2" onSubmit={handleSubmit}>
           <div className="grid gap-x-5 gap-y-2 pt-1 sm:grid-cols-[minmax(180px,0.36fr)_1fr]">
-          <label className={`${labelClass} self-start pt-2`} htmlFor="registration-name">Name</label>
+          <label className={`${isEditing ? lockedLabelClass : labelClass} self-start pt-2`} htmlFor="registration-name">Name</label>
           <div className="grid gap-3 sm:grid-cols-2"><div><input autoComplete="name" className={inputClass} disabled={isEditing} id="registration-name" onChange={(event) => setName(event.target.value)} placeholder="Full Name" required value={name} /></div><div><input autoComplete="family-name" aria-label="Surname" className={inputClass} disabled={isEditing} onChange={(event) => setSurname(event.target.value)} placeholder="Surname" required value={surname} /></div></div>
-          <label className={`${labelClass} self-start pt-2`} htmlFor="registration-email">E-mail</label><div><input autoComplete="email" className={inputClass} disabled={isEditing} id="registration-email" onChange={(event) => setEmail(event.target.value)} placeholder="example: myname@example.com" required type="email" value={email} /></div>
+          <label className={`${isEditing ? lockedLabelClass : labelClass} self-start pt-2`} htmlFor="registration-email">E-mail</label><div><input autoComplete="email" className={inputClass} disabled={isEditing} id="registration-email" onChange={(event) => setEmail(event.target.value)} placeholder="example: myname@example.com" required type="email" value={email} /></div>
           
         </div>
         <section className="grid items-center gap-x-4 gap-y-2 pt-1 sm:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-5">
           <label className={`${labelClass} mb-0 whitespace-nowrap`} htmlFor="registration-gender">Gender</label>
           <div className="relative min-w-0">
-            <select className={`${inputClass} appearance-none pr-12`} disabled={isEditing} id="registration-gender" onChange={(event) => setGender(event.target.value)} value={gender}>
+            <select className={`${inputClass} appearance-none pr-12`} id="registration-gender" onChange={(event) => setGender(event.target.value)} value={gender}>
               <option value="">Please Select</option><option>Female</option><option>Male</option><option>Non-binary</option><option>Prefer not to say</option>
             </select>
             <svg aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-ink" fill="none" viewBox="0 0 20 20"><path d="m5 7.5 5 5 5-5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" /></svg>
           </div>
-          <label className={`${labelClass} mb-0 whitespace-nowrap`} htmlFor="registration-dob">Date of Birth</label>
+          <label className={`${isEditing ? lockedLabelClass : labelClass} mb-0 whitespace-nowrap`} htmlFor="registration-dob">Date of Birth</label>
           <input className={inputClass} disabled={isEditing} id="registration-dob" onChange={(event) => setDateOfBirth(event.target.value)} type="date" value={dateOfBirth} />
         </section>
         <section className="grid gap-3 pt-1 sm:grid-cols-2">
@@ -231,7 +230,7 @@ export function RegistrationForm({ adminBooking = false }: Readonly<{ adminBooki
           </div></div>
           <div><label className={`${labelClass} mb-2`} htmlFor="registration-weight">Weight (kg)</label><input className={inputClass} id="registration-weight" min="1" step="0.1" onChange={(event) => setWeightKg(event.target.value)} placeholder="Weight in kilograms" type="number" value={weightKg} /></div>
         </section>
-        <section className="grid gap-3 pt-1 sm:grid-cols-2"><div><label className={`${labelClass} mb-2`} htmlFor="registration-phone">Contact Number</label><input className={phone ? `${inputClass} bg-slate-50` : inputClass} disabled={isEditing} id="registration-phone" onChange={(event) => setContactPhone(event.target.value)} placeholder="Contact Number" readOnly={Boolean(phone) && !isEditing && !isAdminEditing} required type="tel" value={contactPhone} /></div><div><label className={`${labelClass} mb-2`} htmlFor="registration-marital">Marital Status</label><select className={inputClass} id="registration-marital" onChange={(event) => setMaritalStatus(event.target.value)} value={maritalStatus}><option value="">Please Select</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option><option>Prefer not to say</option></select></div></section>
+        <section className="grid gap-3 pt-1 sm:grid-cols-2"><div><label className={`${isEditing ? lockedLabelClass : labelClass} mb-2`} htmlFor="registration-phone">Contact Number</label><input className={inputClass} disabled={isEditing} id="registration-phone" onChange={(event) => setContactPhone(event.target.value)} placeholder="Contact Number" readOnly={Boolean(phone) && !isEditing && !isAdminEditing} required type="tel" value={contactPhone} /></div><div><label className={`${labelClass} mb-2`} htmlFor="registration-marital">Marital Status</label><select className={inputClass} id="registration-marital" onChange={(event) => setMaritalStatus(event.target.value)} value={maritalStatus}><option value="">Please Select</option><option>Single</option><option>Married</option><option>Divorced</option><option>Widowed</option><option>Prefer not to say</option></select></div></section>
         <section className="space-y-1 pt-1"><div className="grid gap-x-5 gap-y-2 sm:grid-cols-[minmax(180px,0.36fr)_1fr]"><label className={`${labelClass} self-start pt-2`} htmlFor="registration-address">Address</label><div className="space-y-1"><input autoComplete="address-line1" className={inputClass} id="registration-address" onChange={(event) => setAddress(event.target.value)} placeholder="Street Address" value={address} /><input autoComplete="address-line2" className={inputClass} aria-label="Street Address Line 2" onChange={(event) => setAddressLine2(event.target.value)} placeholder="Street Address Line 2" value={addressLine2} /><div className="grid gap-3 sm:grid-cols-2"><input autoComplete="address-level2" className={inputClass} aria-label="City" onChange={(event) => setCity(event.target.value)} placeholder="City" value={city} /><input autoComplete="address-level1" className={inputClass} aria-label="State / Province" onChange={(event) => setState(event.target.value)} placeholder="State / Province" value={state} /></div><input autoComplete="postal-code" className={inputClass} aria-label="Postal / Zip Code" onChange={(event) => setPostalCode(event.target.value)} placeholder="Postal / Zip Code" value={postalCode} /></div></div></section>
         <section className="space-y-1 pt-1"><h2 className="text-xl font-bold text-ink">In Case of Emergency</h2><div className="grid gap-x-5 gap-y-2 sm:grid-cols-[minmax(180px,0.36fr)_1fr]"><label className={`${labelClass} self-start pt-2`}>Emergency Contact</label><div className="grid gap-3 sm:grid-cols-2"><input className={inputClass} aria-label="Emergency Contact First Name" onChange={(event) => setEmergencyFirstName(event.target.value)} placeholder="First Name" value={emergencyFirstName} /><input className={inputClass} aria-label="Emergency Contact Last Name" onChange={(event) => setEmergencyLastName(event.target.value)} placeholder="Last Name" value={emergencyLastName} /></div><label className={`${labelClass} self-start pt-2`} htmlFor="emergency-relationship">Relationship</label><input className={inputClass} id="emergency-relationship" onChange={(event) => setEmergencyRelationship(event.target.value)} placeholder="Relationship" value={emergencyRelationship} /><label className={`${labelClass} self-start pt-2`} htmlFor="emergency-phone">Contact Number</label><input className={inputClass} id="emergency-phone" onChange={(event) => setEmergencyPhone(event.target.value)} placeholder="(000) 000-0000" type="tel" value={emergencyPhone} /></div>
           {[{label:"Taking any medications, currently?", value:takingMedications, change:setTakingMedications, id:"medications"},{label:"Do you have any allergies?", value:hasAllergies, change:setHasAllergies, id:"allergies"}].map((question) => <fieldset key={question.id} className="grid gap-3 sm:grid-cols-[minmax(180px,0.55fr)_1fr]"><legend className={`${labelClass} sm:float-left`}>{question.label}</legend><div className="flex gap-6">{["Yes","No"].map((answer) => <label key={answer} className="inline-flex items-center gap-2 text-sm text-slate-700"><input checked={question.value === answer} className="size-4 accent-brand" name={question.id} onChange={() => question.change(answer)} type="radio" value={answer} />{answer}</label>)}</div></fieldset>)}

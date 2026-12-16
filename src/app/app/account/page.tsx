@@ -64,7 +64,7 @@ export default function AccountPage() {
             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Email</dt>
             <dd className="mt-1 break-all text-sm font-semibold text-ink">{user.email || "Not provided"}</dd>
           </div>
-          {user.role === "employer" && <Link className="order-last inline-flex w-fit items-center justify-center rounded-xl border border-brand px-4 py-2.5 text-sm font-semibold text-brand transition hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:order-none sm:col-start-3 sm:row-start-1" href="/app/account/edit">Edit Details</Link>}
+          <Link className="order-last inline-flex w-fit items-center justify-center rounded-xl border border-brand px-4 py-2.5 text-sm font-semibold text-brand transition hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:order-none sm:col-start-3 sm:row-start-1" href={user.role === "employer" ? "/app/account/edit" : "/register?mode=edit"}>Edit Details</Link>
           <div className="sm:col-start-1 sm:row-start-2">
             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Phone</dt>
             <dd className="mt-1 text-sm text-slate-500">{user.phone || "Not added"}</dd>
