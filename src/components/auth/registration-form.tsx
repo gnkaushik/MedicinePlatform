@@ -48,6 +48,10 @@ export function RegistrationForm() {
       router.replace("/sign-in");
       return;
     }
+    if (user.role === "employer") {
+      router.replace("/app");
+      return;
+    }
     const details = user.phone ? getRegistrationDetails(user.phone) : null;
     if (!details) {
       const nameParts = user.name.trim().split(/\s+/);
@@ -126,6 +130,8 @@ export function RegistrationForm() {
       setIsSubmitting(false);
     }
   }
+
+  if (isEditing && isReady && user?.role === "employer") return null;
 
   return (
     <div className="w-full">

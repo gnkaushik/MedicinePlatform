@@ -69,10 +69,12 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
             <div className="ml-auto flex items-center gap-3">
               {user.role === "employer" && <span className="hidden rounded-full bg-mint px-2.5 py-1 text-xs font-bold text-brand sm:inline-flex">Employer admin</span>}
               <span className="hidden max-w-48 truncate text-sm font-medium text-ink sm:block">{user.name}</span>
-              <Link href="/register?mode=edit" className="hidden items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-slate-600 transition hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:inline-flex">
-                <UserRoundPen size={16} aria-hidden="true" /> Update Personal Details
-              </Link>
-              <Link aria-label="Update personal details" title="Update Personal Details" href="/register?mode=edit" className="grid size-10 place-items-center rounded-xl text-slate-600 transition hover:bg-slate-50 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:hidden"><UserRoundPen size={18} aria-hidden="true" /></Link>
+              {user.role !== "employer" && <>
+                <Link href="/register?mode=edit" className="hidden items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-slate-600 transition hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:inline-flex">
+                  <UserRoundPen size={16} aria-hidden="true" /> Update Personal Details
+                </Link>
+                <Link aria-label="Update personal details" title="Update Personal Details" href="/register?mode=edit" className="grid size-10 place-items-center rounded-xl text-slate-600 transition hover:bg-slate-50 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:hidden"><UserRoundPen size={18} aria-hidden="true" /></Link>
+              </>}
               <button aria-label="Sign out" className="grid size-10 place-items-center rounded-xl text-slate-600 transition hover:bg-slate-50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden" onClick={handleSignOut}><LogOut size={18} aria-hidden="true" /></button>
               <span className="grid size-9 place-items-center rounded-full bg-mint text-xs font-bold text-brand lg:hidden" aria-hidden="true">{initials(user.name)}</span>
               <button className="hidden items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-slate-600 transition hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:inline-flex" onClick={handleSignOut}>
