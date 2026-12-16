@@ -10,7 +10,6 @@ type AuthContextValue = {
   signIn: (credentials: SignInCredentials) => Promise<void>;
   sendPhoneOtp: (phone: string) => Promise<void>;
   registerUser: (details: RegistrationDetails, rememberMe: boolean) => Promise<void>;
-  bookPatient: (details: RegistrationDetails) => void;
   registerEmployer: (details: EmployerRegistrationDetails, rememberMe: boolean) => Promise<void>;
   getRegistrationDetails: (phone: string) => RegistrationDetails | null;
   signOut: () => void;
@@ -19,7 +18,7 @@ type AuthContextValue = {
 const SESSION_KEY = "medicine-platform-session";
 const REGISTERED_USERS_KEY = "medicine-platform-registered-users";
 const REGISTRATION_DETAILS_KEY = "medicine-platform-registration-details";
-const PATIENT_BOOKINGS_KEY = "medicine-platform-patient-bookings";
+const LEGACY_PATIENT_BOOKINGS_KEY = "medicine-platform-patient-bookings";
 const EMPLOYERS_KEY = "medicine-platform-employers";
 const DEMO_PHONE = "+919876543210";
 const DEMO_EMPLOYER_PHONE = "+919999988888";
@@ -67,6 +66,11 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
+    try {
+      window.localStorage.removeItem(LEGACY_PATIENT_BOOKINGS_KEY);
+    } catch (error) {
+      console.error("Unable to clear saved patient booking details", error);
+    }
     const session = readSession(window.localStorage) ?? readSession(window.sessionStorage);
     setUser(session?.user ?? null);
     setIsReady(true);
@@ -124,20 +128,6 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     setUser(user);
   }, []);
 
-  const bookPatient = useCallback((details: RegistrationDetails) => {
-    if (user?.role !== "employer") {
-      throw new Error("Only employer admins can book for a patient.");
-    }
-
-    try {
-      const value = window.localStorage.getItem(PATIENT_BOOKINGS_KEY);
-      const bookings = value ? (JSON.parse(value) as RegistrationDetails[]) : [];
-      window.localStorage.setItem(PATIENT_BOOKINGS_KEY, JSON.stringify([...bookings, details]));
-    } catch (cause) {
-      throw new Error("Unable to save patient details. Please try again.", { cause });
-    }
-  }, [user]);
-
   const registerEmployer = useCallback(async (details: EmployerRegistrationDetails, rememberMe: boolean) => {
     const normalizedEmail = details.email.trim().toLowerCase();
     const normalizedPhone = normalizePhoneInput(details.phone);
@@ -167,7 +157,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, bookPatient, registerEmployer, getRegistrationDetails, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, bookPatient, registerEmployer, getRegistrationDetails, signOut]);
+  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, getRegistrationDetails, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, getRegistrationDetails, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

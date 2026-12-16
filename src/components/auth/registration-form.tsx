@@ -14,7 +14,7 @@ const labelClass = "mb-1 block text-base font-semibold leading-6 text-ink sm:tex
 export function RegistrationForm({ adminBooking = false }: Readonly<{ adminBooking?: boolean }>) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { registerUser, bookPatient, getRegistrationDetails, user, isReady } = useAuth();
+  const { registerUser, getRegistrationDetails, user, isReady } = useAuth();
   const { startEmployerPatientBooking } = useHealthcareBooking();
   const isEditing = searchParams.get("mode") === "edit";
   const phone = isEditing ? user?.phone ?? "" : searchParams.get("phone") ?? "";
@@ -130,7 +130,6 @@ export function RegistrationForm({ adminBooking = false }: Readonly<{ adminBooki
         takingMedications, hasAllergies
       };
       if (adminBooking) {
-        bookPatient(details);
         if (!user || user.role !== "employer") {
           throw new Error("Only employer admins can book for a patient.");
         }
@@ -157,7 +156,7 @@ export function RegistrationForm({ adminBooking = false }: Readonly<{ adminBooki
           <p aria-live="polite" className="mb-5 text-sm font-semibold text-brand">{adminBooking ? "Returning to your workspace" : "Returning home"} in {countdown} second{countdown === 1 ? "" : "s"}</p>
           <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-mint text-brand"><ShieldCheck size={28} aria-hidden="true" /></div>
           <h2 className="text-xl font-bold text-ink" id="registration-success-title">{adminBooking ? "Patient Details Saved" : isEditing ? "Details Updated Successfully" : "Registration Successful"}</h2>
-          <p className="mt-2 text-sm text-slate-600">{adminBooking ? "The patient details have been saved to your workspace." : isEditing ? "Your personal details have been saved." : "Your account is ready. Welcome to Medicine Platform."}</p>
+          <p className="mt-2 text-sm text-slate-600">{adminBooking ? "The patient details are ready for this booking." : isEditing ? "Your personal details have been saved." : "Your account is ready. Welcome to Medicine Platform."}</p>
           <button autoFocus className="mt-6 w-full rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2" onClick={() => router.replace(isEditing || adminBooking ? "/app" : "/")} type="button">OK</button>
         </section>
       </div>}
