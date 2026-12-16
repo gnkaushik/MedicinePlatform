@@ -10,11 +10,13 @@ type AuthContextValue = {
   signIn: (credentials: SignInCredentials) => Promise<void>;
   sendPhoneOtp: (phone: string) => Promise<void>;
   registerUser: (details: RegistrationDetails, rememberMe: boolean) => Promise<void>;
+  getRegistrationDetails: (phone: string) => RegistrationDetails | null;
   signOut: () => void;
 };
 
 const SESSION_KEY = "medicine-platform-session";
 const REGISTERED_USERS_KEY = "medicine-platform-registered-users";
+const REGISTRATION_DETAILS_KEY = "medicine-platform-registration-details";
 const DEMO_PHONE = "+919876543210";
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -32,6 +34,15 @@ function readRegisteredUsers(): AuthUser[] {
   try {
     const value = window.localStorage.getItem(REGISTERED_USERS_KEY);
     return value ? (JSON.parse(value) as AuthUser[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function readSavedRegistrationDetails(): RegistrationDetails[] {
+  try {
+    const value = window.localStorage.getItem(REGISTRATION_DETAILS_KEY);
+    return value ? (JSON.parse(value) as RegistrationDetails[]) : [];
   } catch {
     return [];
   }
@@ -78,17 +89,23 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
   const registerUser = useCallback(async (details: RegistrationDetails, rememberMe: boolean) => {
     const user: AuthUser = {
       id: details.phone,
-      name: details.name,
+      name: [details.name, details.surname].filter(Boolean).join(" "),
       email: details.email,
       phone: details.phone
     };
     const users = readRegisteredUsers().filter((registeredUser) => registeredUser.phone !== details.phone);
     window.localStorage.setItem(REGISTERED_USERS_KEY, JSON.stringify([...users, user]));
+    const savedDetails = readSavedRegistrationDetails().filter((saved) => saved.phone !== details.phone);
+    window.localStorage.setItem(REGISTRATION_DETAILS_KEY, JSON.stringify([...savedDetails, details]));
     window.localStorage.removeItem(SESSION_KEY);
     window.sessionStorage.removeItem(SESSION_KEY);
     const storage = rememberMe ? window.localStorage : window.sessionStorage;
     storage.setItem(SESSION_KEY, JSON.stringify({ user }));
     setUser(user);
+  }, []);
+
+  const getRegistrationDetails = useCallback((phone: string) => {
+    return readSavedRegistrationDetails().find((details) => details.phone === phone) ?? null;
   }, []);
 
   const signOut = useCallback(() => {
@@ -97,7 +114,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, signOut]);
+  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, getRegistrationDetails, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, getRegistrationDetails, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

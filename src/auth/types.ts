@@ -25,6 +25,7 @@ export type AuthSession = {
 
 export type RegistrationDetails = {
   name: string;
+  surname: string;
   email: string;
   phone: string;
   gender: string;
