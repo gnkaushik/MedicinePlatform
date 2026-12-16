@@ -12,6 +12,7 @@ export type SignInCredentials =
       phone: string;
       otp: string;
       rememberMe: boolean;
+      role?: "customer" | "employer";
     }
   | {
       method: "email";

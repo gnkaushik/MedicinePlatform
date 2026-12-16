@@ -5,6 +5,7 @@ import { HeartPulse, LoaderCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/auth/auth-context";
+import { normalizePhoneInput } from "@/auth/service";
 
 const inputClass = "box-border h-[50px] w-full rounded-xl border border-line bg-white px-4 text-base text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10";
 const labelClass = "mb-1 block text-sm font-semibold text-ink sm:text-base";
@@ -24,9 +25,10 @@ export function EmployerRegistrationForm() {
     if (values.password.length < 8) return setError("Password must be at least 8 characters.");
     if (values.password !== values.confirmPassword) return setError("Passwords do not match.");
     if (!/^\S+@\S+\.\S+$/.test(values.email)) return setError("Enter a valid email address.");
+    if (!/^\+91[6-9]\d{9}$/.test(normalizePhoneInput(values.phone))) return setError("Enter a valid 10-digit Indian mobile number.");
     setIsSubmitting(true);
     try {
-      await registerEmployer(values, rememberMe);
+      await registerEmployer({ ...values, email: values.email.trim().toLowerCase(), phone: normalizePhoneInput(values.phone) }, rememberMe);
       router.replace("/app");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to complete employer registration.");
@@ -41,7 +43,7 @@ export function EmployerRegistrationForm() {
     <form className="space-y-6" onSubmit={handleSubmit}>
       <section className="grid gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 sm:p-6"><h2 className="sm:col-span-2 text-xl font-bold text-ink">Account details</h2>{field("First name", "name")}{field("Last name", "surname")}{field("Email address", "email", "email")}{field("Contact number", "phone", "tel")}{field("Password", "password", "password")}{field("Confirm password", "confirmPassword", "password")}</section>
       <section className="grid gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 sm:p-6"><h2 className="sm:col-span-2 text-xl font-bold text-ink">Business details</h2>{field("Business / organization name", "businessName")}{<div><label className={labelClass} htmlFor="employer-businessType">Business type *</label><select className={inputClass} id="employer-businessType" onChange={update("businessType")} required value={values.businessType}><option value="">Please select</option><option>Pharmacy</option><option>Diagnostic laboratory</option><option>Hospital / clinic</option><option>Healthcare professional</option><option>Other</option></select></div>}{field("Street address", "address")} {field("Address line 2", "addressLine2", "text", false)}{field("Address line 3", "addressLine3", "text", false)}{field("City", "city")}{field("State / Province", "state")}{field("Postal / Zip code", "postalCode")}</section>
-      <section className="grid gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-3 sm:p-6"><div className="sm:col-span-3"><h2 className="text-xl font-bold text-ink">Identity verification</h2><p className="mt-1 text-sm text-slate-600">All three documents are required for employer verification.</p></div>{field("Aadhaar number", "aadhaar", "text")}{field("PAN number", "pan")}{field("Driving licence number", "drivingLicence")}</section>
+      <section className="grid gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-3 sm:p-6"><div className="sm:col-span-3"><h2 className="text-xl font-bold text-ink">Identity verification</h2><p className="mt-1 text-sm text-slate-600">Aadhaar and PAN are required for employer verification.</p></div>{field("Aadhaar number", "aadhaar", "text")}{field("PAN number", "pan")}{field("Driving licence number", "drivingLicence", "text", false)}</section>
       {error && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{error}</p>}
       <label className="inline-flex items-center gap-2.5 text-sm text-slate-600"><input checked={rememberMe} className="size-4 accent-brand" onChange={(event) => setRememberMe(event.target.checked)} type="checkbox" /> Remember me</label>
       <button className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-soft hover:bg-brandDark disabled:opacity-75" disabled={isSubmitting} type="submit">{isSubmitting ? <><LoaderCircle size={18} className="animate-spin" /> Creating account...</> : "Create employer account"}</button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { requestPhoneOtp, signInWithEmailMockService, signInWithPhoneOtp } from "@/auth/service";
+import { normalizePhoneInput, requestPhoneOtp, signInWithEmailMockService, signInWithPhoneOtp } from "@/auth/service";
 import type { AuthSession, AuthUser, EmployerRegistrationDetails, RegistrationDetails, SignInCredentials } from "@/auth/types";
 
 type AuthContextValue = {
@@ -20,6 +20,7 @@ const REGISTERED_USERS_KEY = "medicine-platform-registered-users";
 const REGISTRATION_DETAILS_KEY = "medicine-platform-registration-details";
 const EMPLOYERS_KEY = "medicine-platform-employers";
 const DEMO_PHONE = "+919876543210";
+const DEMO_EMPLOYER_PHONE = "+919999988888";
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function readSession(storage: Storage): AuthSession | null {
@@ -74,8 +75,11 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
       ? await signInWithPhoneOtp(credentials.phone, credentials.otp)
       : await signInWithEmailMockService(credentials);
     const authenticatedUser = credentials.method === "phone"
-      ? readRegisteredUsers().find((registeredUser) => registeredUser.phone === credentials.phone)
-        ?? (credentials.phone === DEMO_PHONE ? session.user : null)
+      ? credentials.role === "employer"
+        ? readEmployers().find((employer) => normalizePhoneInput(employer.phone) === credentials.phone)?.user
+          ?? (credentials.phone === DEMO_EMPLOYER_PHONE ? { id: credentials.phone, name: "Demo employer", email: "employer@medicineplatform.test", phone: credentials.phone, role: "employer" as const } : null)
+        : readRegisteredUsers().find((registeredUser) => registeredUser.phone === credentials.phone)
+          ?? (credentials.phone === DEMO_PHONE ? { ...session.user, role: "customer" as const } : null)
       : credentials.role === "employer"
         ? readEmployers().find((employer) => employer.email.toLowerCase() === credentials.email.toLowerCase() && employer.password === credentials.password)?.user ?? null
         : session.user;
@@ -119,15 +123,17 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
   }, []);
 
   const registerEmployer = useCallback(async (details: EmployerRegistrationDetails, rememberMe: boolean) => {
+    const normalizedEmail = details.email.trim().toLowerCase();
+    const normalizedPhone = normalizePhoneInput(details.phone);
     const user: AuthUser = {
-      id: `employer:${details.email.toLowerCase()}`,
+      id: `employer:${normalizedEmail}`,
       name: [details.name, details.surname].filter(Boolean).join(" "),
-      email: details.email,
-      phone: details.phone,
+      email: normalizedEmail,
+      phone: normalizedPhone,
       role: "employer"
     };
-    const employers = readEmployers().filter((employer) => employer.email.toLowerCase() !== details.email.toLowerCase());
-    window.localStorage.setItem(EMPLOYERS_KEY, JSON.stringify([...employers, { ...details, user }]));
+    const employers = readEmployers().filter((employer) => employer.email.toLowerCase() !== normalizedEmail);
+    window.localStorage.setItem(EMPLOYERS_KEY, JSON.stringify([...employers, { ...details, email: normalizedEmail, phone: normalizedPhone, user }]));
     window.localStorage.removeItem(SESSION_KEY);
     window.sessionStorage.removeItem(SESSION_KEY);
     const storage = rememberMe ? window.localStorage : window.sessionStorage;

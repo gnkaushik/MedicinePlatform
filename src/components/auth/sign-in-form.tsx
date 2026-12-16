@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { HeartPulse, LoaderCircle, Mail, ShieldCheck, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,6 +26,12 @@ export function SignInForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("role") === "employer") {
+      setAccountRole("employer");
+    }
+  }, []);
+
   function switchMethod(nextMethod: LoginMethod) {
     setMethod(nextMethod);
     setError(null);
@@ -35,7 +41,7 @@ export function SignInForm() {
 
   function switchRole(nextRole: AccountRole) {
     setAccountRole(nextRole);
-    setMethod(nextRole === "employer" ? "email" : "phone");
+    setMethod("phone");
     setError(null);
   }
 
@@ -69,11 +75,16 @@ export function SignInForm() {
 
       setIsSubmitting(true);
       try {
-        await signIn({ method: "phone", phone: normalizedPhone, otp, rememberMe });
+        await signIn({ method: "phone", phone: normalizedPhone, otp, rememberMe, role: accountRole });
         router.replace("/app");
       } catch (cause) {
         if (cause instanceof Error && cause.name === "RegistrationRequiredError") {
-          router.replace(`/register?phone=${encodeURIComponent(normalizedPhone)}`);
+          if (accountRole === "customer") {
+            router.replace(`/register?phone=${encodeURIComponent(normalizedPhone)}`);
+            return;
+          }
+          setError("No employer account is registered with this mobile number.");
+          setIsSubmitting(false);
           return;
         }
         setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again.");
@@ -97,6 +108,11 @@ export function SignInForm() {
       await signIn({ method: "email", email: normalizedEmail, password, rememberMe, role: accountRole });
       router.replace("/app");
     } catch (cause) {
+      if (accountRole === "employer" && cause instanceof Error && cause.name === "RegistrationRequiredError") {
+        setError("No employer account matches that email and password.");
+        setIsSubmitting(false);
+        return;
+      }
       setError(cause instanceof Error ? cause.message : "Something went wrong. Please try again.");
       setIsSubmitting(false);
     }
@@ -122,10 +138,10 @@ export function SignInForm() {
         <button type="button" role="tab" aria-selected={accountRole === "employer"} onClick={() => switchRole("employer")} className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition ${accountRole === "employer" ? "bg-white text-brand shadow-sm" : "text-slate-500 hover:text-ink"}`}>Employer (admin)</button>
       </div>
 
-      {accountRole === "customer" && <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Sign-in method">
+      <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Sign-in method">
         <button type="button" role="tab" aria-selected={method === "phone"} onClick={() => switchMethod("phone")} className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${method === "phone" ? "bg-white text-brand shadow-sm" : "text-slate-500 hover:text-ink"}`}><Smartphone size={16} aria-hidden="true" /> Mobile OTP</button>
         <button type="button" role="tab" aria-selected={method === "email"} onClick={() => switchMethod("email")} className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${method === "email" ? "bg-white text-brand shadow-sm" : "text-slate-500 hover:text-ink"}`}><Mail size={16} aria-hidden="true" /> Email</button>
-      </div>}
+      </div>
 
       <form className="space-y-5" onSubmit={handleSubmit}>
         {method === "phone" ? <>
