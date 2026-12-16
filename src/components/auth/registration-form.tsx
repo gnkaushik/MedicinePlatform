@@ -76,6 +76,11 @@ export function RegistrationForm({ adminBooking = false }: Readonly<{ adminBooki
       router.replace("/app");
       return;
     }
+    if (isEditing) {
+      if (!isReady) return;
+      router.replace(user ? "/app" : "/sign-in");
+      return;
+    }
     if (isAdminEditing) {
       if (!isReady) return;
       if (user?.role !== "employer") {
@@ -177,7 +182,7 @@ export function RegistrationForm({ adminBooking = false }: Readonly<{ adminBooki
     }
   }
 
-  if ((isEditing && isReady && user?.role === "employer") || ((adminBooking || isAdminEditing) && isReady && user?.role !== "employer")) return null;
+  if (isEditing || ((adminBooking || isAdminEditing) && isReady && user?.role !== "employer")) return null;
 
   return (
     <div className="w-full">

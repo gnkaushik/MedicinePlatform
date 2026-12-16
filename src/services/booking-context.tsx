@@ -2,7 +2,9 @@
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import type { RegistrationDetails } from "@/auth/types";
+import { useAuth } from "@/auth/auth-context";
+import { normalizePhoneInput } from "@/auth/service";
+import type { AuthUser, RegistrationDetails } from "@/auth/types";
 
 export type LabBookingDraft = {
   testId: string;
@@ -32,6 +34,8 @@ type HealthcareBookingValue = {
   selectLabTest: (testId: string) => void;
   startEmployerPatientBooking: (patient: RegistrationDetails, employer: EmployerContact) => void;
   updateLabBooking: (updates: Partial<LabBookingDraft>) => void;
+  getRecentLabBookings: () => LabBooking[];
+  getRecentLabTestIds: () => string[];
   confirmLabBooking: () => LabBooking | null;
 };
 
@@ -53,17 +57,68 @@ const blankLabBooking: LabBookingDraft = {
   patientPhoneVerified: false
 };
 
+const LAB_BOOKING_HISTORY_KEY = "medicine-platform-lab-booking-history";
+const RECENT_LAB_TESTS_KEY = "medicine-platform-recent-lab-tests";
 const HealthcareBookingContext = createContext<HealthcareBookingValue | null>(null);
+
+function scopedKey(key: string, userId: string) {
+  return `${key}:${encodeURIComponent(userId)}`;
+}
+
+function userHistoryId(user: AuthUser) {
+  return user.role === "employer" || !user.phone ? user.id : normalizePhoneInput(user.phone);
+}
+
+function readBookingHistory(key: string): LabBooking[] {
+  try {
+    const stored = window.localStorage.getItem(key);
+    if (!stored) return [];
+    const bookings: unknown = JSON.parse(stored);
+    if (!Array.isArray(bookings)) throw new Error("Saved lab booking history is not a list.");
+    return bookings as LabBooking[];
+  } catch (error) {
+    console.error("Unable to read saved lab booking history", error);
+    return [];
+  }
+}
+
+function readRecentTestIds(key: string): string[] {
+  try {
+    const stored = window.localStorage.getItem(key);
+    if (!stored) return [];
+    const testIds: unknown = JSON.parse(stored);
+    if (!Array.isArray(testIds) || testIds.some((testId) => typeof testId !== "string")) {
+      throw new Error("Saved recent lab tests are invalid.");
+    }
+    return testIds;
+  } catch (error) {
+    console.error("Unable to read recently viewed lab tests", error);
+    return [];
+  }
+}
 
 function reference() {
   return `LAB-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 }
 
 export function HealthcareBookingProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
   const [labBooking, setLabBooking] = useState(blankLabBooking);
   const [labConfirmation, setLabConfirmation] = useState<LabBooking | null>(null);
 
+  const recordRecentLabTest = useCallback((testId: string) => {
+    if (!user || !testId) return;
+    const key = scopedKey(RECENT_LAB_TESTS_KEY, userHistoryId(user));
+    const recentTestIds = readRecentTestIds(key).filter((recentId) => recentId !== testId);
+    try {
+      window.localStorage.setItem(key, JSON.stringify([testId, ...recentTestIds].slice(0, 5)));
+    } catch (error) {
+      console.error("Unable to save recently viewed lab tests", error);
+    }
+  }, [user]);
+
   const selectLabTest = useCallback((testId: string) => {
+    recordRecentLabTest(testId);
     setLabBooking((current) => {
       if (current.testId === testId) return current;
       if (!current.initiatedByEmployer) return { ...blankLabBooking, testId };
@@ -83,7 +138,7 @@ export function HealthcareBookingProvider({ children }: { children: ReactNode })
       };
     });
     setLabConfirmation(null);
-  }, []);
+  }, [recordRecentLabTest]);
 
   const startEmployerPatientBooking = useCallback((patient: RegistrationDetails, employer: EmployerContact) => {
     setLabBooking({
@@ -106,12 +161,34 @@ export function HealthcareBookingProvider({ children }: { children: ReactNode })
     setLabBooking((current) => ({ ...current, ...updates }));
   }, []);
 
+  const getRecentLabBookings = useCallback(() => {
+    return user ? readBookingHistory(scopedKey(LAB_BOOKING_HISTORY_KEY, userHistoryId(user))) : [];
+  }, [user]);
+
+  const getRecentLabTestIds = useCallback(() => {
+    return user ? readRecentTestIds(scopedKey(RECENT_LAB_TESTS_KEY, userHistoryId(user))) : [];
+  }, [user]);
+
   const confirmLabBooking = useCallback(() => {
     if (!labBooking.testId || !labBooking.date || !labBooking.time || !labBooking.patientName || !labBooking.phone || !labBooking.address || !labBooking.city || !labBooking.postalCode || (labBooking.initiatedByEmployer && !labBooking.patientPhoneVerified)) return null;
+    if (!user) throw new Error("Sign in before confirming a lab booking.");
+
     const booking = { ...labBooking, id: reference(), bookedAt: new Date().toISOString() };
+    const historyUserIds = new Set([userHistoryId(user)]);
+    if (labBooking.initiatedByEmployer) historyUserIds.add(normalizePhoneInput(labBooking.phone));
+    try {
+      historyUserIds.forEach((userId) => {
+        const key = scopedKey(LAB_BOOKING_HISTORY_KEY, userId);
+        const history = readBookingHistory(key);
+        window.localStorage.setItem(key, JSON.stringify([booking, ...history.filter((saved) => saved.id !== booking.id)].slice(0, 10)));
+      });
+    } catch (error) {
+      console.error("Unable to save confirmed lab booking history", error);
+      throw new Error("The booking could not be saved to history. Please try again.");
+    }
     setLabConfirmation(booking);
     return booking;
-  }, [labBooking]);
+  }, [labBooking, user]);
 
   const value = useMemo(() => ({
     labBooking,
@@ -119,8 +196,10 @@ export function HealthcareBookingProvider({ children }: { children: ReactNode })
     selectLabTest,
     startEmployerPatientBooking,
     updateLabBooking,
+    getRecentLabBookings,
+    getRecentLabTestIds,
     confirmLabBooking
-  }), [labBooking, labConfirmation, selectLabTest, startEmployerPatientBooking, updateLabBooking, confirmLabBooking]);
+  }), [labBooking, labConfirmation, selectLabTest, startEmployerPatientBooking, updateLabBooking, getRecentLabBookings, getRecentLabTestIds, confirmLabBooking]);
 
   return <HealthcareBookingContext.Provider value={value}>{children}</HealthcareBookingContext.Provider>;
 }

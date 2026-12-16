@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, ShieldCheck, UserRound } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/auth/auth-context";
 
@@ -15,21 +15,10 @@ function maskIdentifier(value?: string) {
   return identifier.length <= 4 ? "****" : `${"*".repeat(identifier.length - 4)}${identifier.slice(-4)}`;
 }
 
-const WELLNESS_UPDATES_KEY = "medicine-platform-wellness-updates";
-
 export default function AccountPage() {
-  const { user, getEmployerProfileDetails } = useAuth();
-  const [wellnessUpdates, setWellnessUpdates] = useState(false);
+  const { user, getEmployerProfileDetails, getRegistrationDetails } = useAuth();
   const [employerProfile, setEmployerProfile] = useState<ReturnType<typeof getEmployerProfileDetails>>(null);
-
-  useEffect(() => {
-    if (!user) return;
-    try {
-      setWellnessUpdates(window.localStorage.getItem(`${WELLNESS_UPDATES_KEY}:${user.id}`) === "true");
-    } catch {
-      setWellnessUpdates(false);
-    }
-  }, [user]);
+  const [patientProfile, setPatientProfile] = useState<ReturnType<typeof getRegistrationDetails>>(null);
 
   useEffect(() => {
     if (!user || user.role !== "employer") {
@@ -39,15 +28,13 @@ export default function AccountPage() {
     setEmployerProfile(getEmployerProfileDetails(user.email));
   }, [getEmployerProfileDetails, user]);
 
-  function updateWellnessUpdates(enabled: boolean) {
-    setWellnessUpdates(enabled);
-    if (!user) return;
-    try {
-      window.localStorage.setItem(`${WELLNESS_UPDATES_KEY}:${user.id}`, String(enabled));
-    } catch {
-      // Storage can be unavailable in private browsing or restricted contexts.
+  useEffect(() => {
+    if (!user || user.role === "employer" || !user.phone) {
+      setPatientProfile(null);
+      return;
     }
-  }
+    setPatientProfile(getRegistrationDetails(user.phone));
+  }, [getRegistrationDetails, user]);
 
   if (!user) return null;
 
@@ -56,7 +43,7 @@ export default function AccountPage() {
       <div className="mb-4">
         <p className="text-sm font-bold text-brand">Your workspace</p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink">Account</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Manage your profile details and healthcare preferences.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Review your profile details.</p>
       </div>
       <section className="overflow-hidden rounded-3xl border border-line bg-white shadow-soft">
         <div className="flex items-center gap-4 border-b border-line bg-gradient-to-r from-mint to-white p-4 sm:p-5">
@@ -77,11 +64,21 @@ export default function AccountPage() {
             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Email</dt>
             <dd className="mt-1 break-all text-sm font-semibold text-ink">{user.email || "Not provided"}</dd>
           </div>
-          <Link className="order-last inline-flex w-fit items-center justify-center rounded-xl border border-brand px-4 py-2.5 text-sm font-semibold text-brand transition hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:order-none sm:col-start-3 sm:row-start-1" href={user.role === "employer" ? "/app/account/edit" : "/register?mode=edit"}>Edit Details</Link>
+          {user.role === "employer" && <Link className="order-last inline-flex w-fit items-center justify-center rounded-xl border border-brand px-4 py-2.5 text-sm font-semibold text-brand transition hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:order-none sm:col-start-3 sm:row-start-1" href="/app/account/edit">Edit Details</Link>}
           <div className="sm:col-start-1 sm:row-start-2">
             <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Phone</dt>
             <dd className="mt-1 text-sm text-slate-500">{user.phone || "Not added"}</dd>
           </div>
+          {user.role !== "employer" && <>
+            <div className="sm:col-start-2 sm:row-start-2">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Gender</dt>
+              <dd className="mt-1 text-sm text-slate-500">{patientProfile?.gender || "Not provided"}</dd>
+            </div>
+            <div className="sm:col-start-3 sm:row-start-2">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Date of Birth</dt>
+              <dd className="mt-1 text-sm text-slate-500">{patientProfile?.dateOfBirth || "Not provided"}</dd>
+            </div>
+          </>}
           {user.role === "employer" && <>
             <div className="sm:col-start-2 sm:row-start-2">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Aadhaar</dt>
@@ -98,19 +95,6 @@ export default function AccountPage() {
           </>}
         </dl>
       </section>
-      {user.role !== "employer" && <>
-        <section className="mt-4 rounded-2xl border border-line bg-white p-4 shadow-soft sm:p-5">
-        <h2 className="flex items-center gap-2 font-bold text-ink"><Bell size={19} className="text-brand" />Preferences</h2>
-        <label className="mt-3 flex cursor-pointer items-start gap-3">
-          <input checked={wellnessUpdates} onChange={(event) => updateWellnessUpdates(event.target.checked)} type="checkbox" className="mt-0.5 size-4 accent-brand" />
-          <span>
-            <span className="block text-sm font-semibold text-ink">Wellness notes</span>
-            <span className="mt-0.5 block text-xs leading-5 text-slate-500">Show occasional general wellness updates.</span>
-          </span>
-        </label>
-        </section>
-        <p className="mt-4 flex items-start gap-2 rounded-xl bg-white/70 p-3 text-xs leading-5 text-slate-500"><UserRound size={16} className="mt-0.5 shrink-0 text-brand" />Profile information comes from your authenticated account.</p>
-      </>}
     </div>
   );
 }

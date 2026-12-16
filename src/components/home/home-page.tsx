@@ -18,10 +18,7 @@ export function HomePage() {
           </Link>
           <div className="flex items-center gap-2">
             <Link href="/employer-registration" className="hidden rounded-xl border border-brand bg-mint px-3 py-2.5 text-sm font-bold text-brand transition hover:bg-brand/10 sm:inline-flex">Become an Employer</Link>
-            {isSignedIn ? <>
-              {user?.role !== "employer" && <Link href="/register?mode=edit" className="rounded-xl border border-line px-3 py-2.5 text-sm font-bold text-ink transition hover:border-brand hover:text-brand sm:px-4">Update Personal Details</Link>}
-              <Link href="/app" className="rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brandDark">Workspace</Link>
-            </> : <>
+            {isSignedIn ? <Link href="/app" className="rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brandDark">Workspace</Link> : <>
               <Link href="/register" className="rounded-xl border border-line px-4 py-2.5 text-sm font-bold text-ink transition hover:border-brand hover:text-brand">Register</Link>
               <Link href="/sign-in" className="rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brandDark">Sign in</Link>
             </>}
@@ -37,7 +34,7 @@ export function HomePage() {
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/lab-tests" className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-soft hover:bg-brandDark">Explore lab tests <ArrowRight size={17} /></Link>
               <Link href="/employer-registration" className="inline-flex items-center gap-2 rounded-xl border border-brand bg-mint px-5 py-3.5 text-sm font-bold text-brand hover:bg-brand/10">Become an Employer <ArrowRight size={17} /></Link>
-              {isSignedIn ? user?.role !== "employer" && <Link href="/register?mode=edit" className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3.5 text-sm font-bold text-ink hover:border-brand">Update Personal Details</Link> : <>
+              {!isSignedIn && <>
                 <Link href="/register" className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3.5 text-sm font-bold text-ink hover:border-brand">Register</Link>
                 <Link href="/sign-in" className="inline-flex items-center gap-2 rounded-xl border border-line bg-white px-5 py-3.5 text-sm font-bold text-ink hover:border-brand">Sign in</Link>
               </>}
