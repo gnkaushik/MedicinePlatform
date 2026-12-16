@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { HeartPulse, LogOut, UserRoundPen } from "lucide-react";
+import { HeartPulse, LogOut, UserRoundPen, UserRoundPlus } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/auth/auth-context";
@@ -15,6 +15,7 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
   const pathname = usePathname();
   const router = useRouter();
   const { user, isReady, signOut } = useAuth();
+  const isLabTestsCatalog = pathname === "/lab-tests";
 
   useEffect(() => {
     if (isReady && !user) router.replace("/sign-in");
@@ -67,8 +68,13 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
             </Link>
             <p className="hidden text-sm font-medium text-slate-500 lg:block">{user.role === "employer" ? "Employer admin workspace" : "Care workspace"}</p>
             <div className="ml-auto flex items-center gap-3">
-              {user.role === "employer" && <span className="hidden rounded-full bg-mint px-2.5 py-1 text-xs font-bold text-brand sm:inline-flex">Employer admin</span>}
-              <span className="hidden max-w-48 truncate text-sm font-medium text-ink sm:block">{user.name}</span>
+              {user.role === "employer" && <>
+                <Link href="/app/book-for-patient" className="hidden items-center gap-2 rounded-xl border border-brand bg-mint px-3 py-2 text-sm font-semibold text-brand transition hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:inline-flex">
+                  <UserRoundPlus size={16} aria-hidden="true" /> Book For A Patient
+                </Link>
+                <Link aria-label="Book for a patient" title="Book For A Patient" href="/app/book-for-patient" className="grid size-10 place-items-center rounded-xl text-brand transition hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:hidden"><UserRoundPlus size={18} aria-hidden="true" /></Link>
+              </>}
+              <span className="hidden max-w-48 truncate text-sm font-medium text-ink sm:block">{user.role === "employer" ? `${user.name} (Admin)` : user.name}</span>
               {user.role !== "employer" && <>
                 <Link href="/register?mode=edit" className="hidden items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-slate-600 transition hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:inline-flex">
                   <UserRoundPen size={16} aria-hidden="true" /> Update Personal Details
@@ -89,9 +95,9 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
             })}
           </nav>
         </header>
-        <main className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
+        <main className={`mx-auto w-full max-w-6xl px-5 sm:px-8 ${isLabTestsCatalog ? "py-8 sm:py-10" : "py-5 sm:py-6"}`}>
           {children}
-          <footer className="mt-16 flex items-center justify-between gap-4 border-t border-line pt-5 text-xs text-slate-500">
+          <footer className={`flex items-center justify-between gap-4 border-t border-line pt-5 text-xs text-slate-500 ${isLabTestsCatalog ? "mt-16" : "mt-8"}`}>
             <span>Medicine Platform POC</span>
             <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-teal-500" /> Private demo workspace</span>
           </footer>

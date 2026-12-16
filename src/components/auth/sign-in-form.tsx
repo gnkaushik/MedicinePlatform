@@ -120,12 +120,12 @@ export function SignInForm() {
 
   return (
     <div className="w-full max-w-md">
-      <Link href="/" className="mb-12 inline-flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4" aria-label="Medicine Platform home">
+      <Link href="/" className="mb-8 inline-flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4" aria-label="Medicine Platform home">
         <span className="grid size-11 place-items-center rounded-2xl bg-brand text-white shadow-soft"><HeartPulse size={22} strokeWidth={2.5} /></span>
         <span className="text-lg font-bold tracking-tight text-ink">Medicine Platform</span>
       </Link>
 
-      <div className="mb-8">
+      <div className="mb-6">
         <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-mint px-3 py-1.5 text-xs font-semibold text-brand">
           <ShieldCheck size={15} aria-hidden="true" /> Secure care workspace
         </div>
@@ -143,7 +143,7 @@ export function SignInForm() {
         <button type="button" role="tab" aria-selected={method === "email"} onClick={() => switchMethod("email")} className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${method === "email" ? "bg-white text-brand shadow-sm" : "text-slate-500 hover:text-ink"}`}><Mail size={16} aria-hidden="true" /> Email</button>
       </div>
 
-      <form className="space-y-5" onSubmit={handleSubmit}>
+      <form className="space-y-4" onSubmit={handleSubmit}>
         {method === "phone" ? <>
           <div>
             <label htmlFor="phone" className="mb-2 block text-sm font-semibold text-ink">Mobile number</label>
@@ -179,7 +179,7 @@ export function SignInForm() {
 
       {accountRole === "employer" && <p className="mt-3 text-center text-sm text-slate-600">Need an employer account? <Link className="font-semibold text-brand" href="/employer-registration">Become an Employer</Link></p>}
       {accountRole === "customer" && <p className="mt-2 text-center text-xs leading-5 text-slate-500">Email error preview: <span className="font-medium text-slate-700">error@medicineplatform.test</span>.</p>}
-      <p className="mt-8 text-center text-sm text-slate-600">New to the platform? <Link className="font-semibold text-brand hover:text-brandDark focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" href="/">Explore the platform</Link></p>
+      <p className="mt-5 text-center text-sm text-slate-600">New to the platform? <Link className="font-semibold text-brand hover:text-brandDark focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand" href="/">Explore the platform</Link></p>
     </div>
   );
 }
