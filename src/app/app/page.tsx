@@ -5,7 +5,7 @@ import { ArrowRight, CalendarDays, FlaskConical, HeartPulse } from "lucide-react
 import Link from "next/link";
 import { mockLabTests } from "@/data/healthcare-services";
 import { useAuth } from "@/auth/auth-context";
-import { useHealthcareBooking, type LabBooking } from "@/services/booking-context";
+import { useHealthcareBooking, type LabBookingHistory } from "@/services/booking-context";
 
 function formatBookingDate(value: string) {
   const date = new Date(value);
@@ -15,7 +15,7 @@ function formatBookingDate(value: string) {
 export default function OverviewPage() {
   const { user } = useAuth();
   const { getRecentLabBookings, getRecentLabTestIds } = useHealthcareBooking();
-  const [recentBookings, setRecentBookings] = useState<LabBooking[]>([]);
+  const [recentBookings, setRecentBookings] = useState<LabBookingHistory[]>([]);
   const [recentTestIds, setRecentTestIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export default function OverviewPage() {
               return <li key={booking.id} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0">
                   <Link href={`/lab-tests/${booking.testId}`} className="font-semibold text-ink hover:text-brand">{test?.name ?? booking.testId}</Link>
-                  <p className="mt-1 truncate text-xs text-slate-500">{booking.initiatedByEmployer ? `Booked for ${booking.patientName}` : booking.patientName}</p>
+                  <p className="mt-1 truncate text-xs text-slate-500">Booking reference: {booking.id}</p>
                 </div>
                 <time className="shrink-0 text-xs text-slate-500" dateTime={booking.bookedAt}>{formatBookingDate(booking.bookedAt)}</time>
               </li>;

@@ -25,6 +25,7 @@ export type LabBookingDraft = {
 };
 
 export type LabBooking = LabBookingDraft & { id: string; bookedAt: string };
+export type LabBookingHistory = Pick<LabBooking, "id" | "testId" | "bookedAt">;
 
 type EmployerContact = { name: string; email: string; phone?: string };
 
@@ -34,7 +35,7 @@ type HealthcareBookingValue = {
   selectLabTest: (testId: string) => void;
   startEmployerPatientBooking: (patient: RegistrationDetails, employer: EmployerContact) => void;
   updateLabBooking: (updates: Partial<LabBookingDraft>) => void;
-  getRecentLabBookings: () => LabBooking[];
+  getRecentLabBookings: () => LabBookingHistory[];
   getRecentLabTestIds: () => string[];
   confirmLabBooking: () => LabBooking | null;
 };
@@ -69,13 +70,26 @@ function userHistoryId(user: AuthUser) {
   return user.role === "employer" || !user.phone ? user.id : normalizePhoneInput(user.phone);
 }
 
-function readBookingHistory(key: string): LabBooking[] {
+function readBookingHistory(key: string): LabBookingHistory[] {
   try {
     const stored = window.localStorage.getItem(key);
     if (!stored) return [];
-    const bookings: unknown = JSON.parse(stored);
-    if (!Array.isArray(bookings)) throw new Error("Saved lab booking history is not a list.");
-    return bookings as LabBooking[];
+    const savedBookings: unknown = JSON.parse(stored);
+    if (!Array.isArray(savedBookings)) throw new Error("Saved lab booking history is not a list.");
+    const bookings = savedBookings.filter((booking): booking is LabBookingHistory =>
+      typeof booking === "object"
+      && booking !== null
+      && "id" in booking
+      && typeof booking.id === "string"
+      && "testId" in booking
+      && typeof booking.testId === "string"
+      && "bookedAt" in booking
+      && typeof booking.bookedAt === "string"
+    ).map(({ id, testId, bookedAt }) => ({ id, testId, bookedAt }));
+    if (JSON.stringify(savedBookings) !== JSON.stringify(bookings)) {
+      window.localStorage.setItem(key, JSON.stringify(bookings));
+    }
+    return bookings;
   } catch (error) {
     console.error("Unable to read saved lab booking history", error);
     return [];
@@ -180,7 +194,12 @@ export function HealthcareBookingProvider({ children }: { children: ReactNode })
       historyUserIds.forEach((userId) => {
         const key = scopedKey(LAB_BOOKING_HISTORY_KEY, userId);
         const history = readBookingHistory(key);
-        window.localStorage.setItem(key, JSON.stringify([booking, ...history.filter((saved) => saved.id !== booking.id)].slice(0, 10)));
+        const historyEntry: LabBookingHistory = {
+          id: booking.id,
+          testId: booking.testId,
+          bookedAt: booking.bookedAt
+        };
+        window.localStorage.setItem(key, JSON.stringify([historyEntry, ...history.filter((saved) => saved.id !== booking.id)].slice(0, 10)));
       });
     } catch (error) {
       console.error("Unable to save confirmed lab booking history", error);
