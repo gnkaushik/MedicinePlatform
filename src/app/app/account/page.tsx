@@ -9,6 +9,12 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "MP";
 }
 
+function maskIdentifier(value?: string) {
+  if (!value) return "Not provided";
+  const identifier = value.replace(/[^a-z\d]/gi, "");
+  return identifier.length <= 4 ? "****" : `${"*".repeat(identifier.length - 4)}${identifier.slice(-4)}`;
+}
+
 const WELLNESS_UPDATES_KEY = "medicine-platform-wellness-updates";
 
 export default function AccountPage() {
@@ -79,15 +85,15 @@ export default function AccountPage() {
           {user.role === "employer" && <>
             <div className="sm:col-start-2 sm:row-start-2">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Aadhaar</dt>
-              <dd className="mt-1 text-sm text-slate-500">{employerProfile?.aadhaar || "Not provided"}</dd>
+              <dd className="mt-1 text-sm text-slate-500">{maskIdentifier(employerProfile?.aadhaar)}</dd>
             </div>
             <div className="sm:col-start-3 sm:row-start-2">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">PAN</dt>
-              <dd className="mt-1 text-sm text-slate-500">{employerProfile?.pan || "Not provided"}</dd>
+              <dd className="mt-1 text-sm text-slate-500">{maskIdentifier(employerProfile?.pan)}</dd>
             </div>
             <div className="sm:col-start-1 sm:row-start-3">
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Driving Licence</dt>
-              <dd className="mt-1 text-sm text-slate-500">{employerProfile?.drivingLicence || "Not provided"}</dd>
+              <dd className="mt-1 text-sm text-slate-500">{maskIdentifier(employerProfile?.drivingLicence)}</dd>
             </div>
           </>}
         </dl>
