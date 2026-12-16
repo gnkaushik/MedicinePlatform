@@ -10,7 +10,6 @@ type AuthContextValue = {
   signIn: (credentials: SignInCredentials) => Promise<void>;
   sendPhoneOtp: (phone: string) => Promise<void>;
   registerUser: (details: RegistrationDetails, rememberMe: boolean) => Promise<void>;
-  bookPatient: (details: RegistrationDetails) => void;
   registerEmployer: (details: EmployerRegistrationDetails, rememberMe: boolean) => Promise<void>;
   getRegistrationDetails: (phone: string) => RegistrationDetails | null;
   findPatientByPhone: (phone: string) => RegistrationDetails | null;
@@ -130,30 +129,6 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     setUser(user);
   }, []);
 
-  const bookPatient = useCallback((details: RegistrationDetails) => {
-    if (user?.role !== "employer") {
-      throw new Error("Only employer admins can book for a patient.");
-    }
-
-    const phone = normalizePhoneInput(details.phone);
-    if (!/^\+91[6-9]\d{9}$/.test(phone)) {
-      throw new Error("Enter a valid 10-digit Indian mobile number.");
-    }
-
-    const patientDetails = { ...details, phone };
-    const patient: AuthUser = {
-      id: phone,
-      name: [details.name, details.surname].filter(Boolean).join(" "),
-      email: details.email,
-      phone,
-      role: "customer"
-    };
-    const users = readRegisteredUsers().filter((registeredUser) => normalizePhoneInput(registeredUser.phone ?? "") !== phone);
-    window.localStorage.setItem(REGISTERED_USERS_KEY, JSON.stringify([...users, patient]));
-    const savedDetails = readSavedRegistrationDetails().filter((saved) => normalizePhoneInput(saved.phone) !== phone);
-    window.localStorage.setItem(REGISTRATION_DETAILS_KEY, JSON.stringify([...savedDetails, patientDetails]));
-  }, [user]);
-
   const registerEmployer = useCallback(async (details: EmployerRegistrationDetails, rememberMe: boolean) => {
     const normalizedEmail = details.email.trim().toLowerCase();
     const normalizedPhone = normalizePhoneInput(details.phone);
@@ -223,7 +198,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, bookPatient, registerEmployer, getRegistrationDetails, findPatientByPhone, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, bookPatient, registerEmployer, getRegistrationDetails, findPatientByPhone, signOut]);
+  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, getRegistrationDetails, findPatientByPhone, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, getRegistrationDetails, findPatientByPhone, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
