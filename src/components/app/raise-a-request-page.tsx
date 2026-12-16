@@ -6,25 +6,10 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/auth/auth-context";
 import { normalizePhoneInput } from "@/auth/service";
 import type { RegistrationDetails } from "@/auth/types";
+import { saveProfileChangeRequest, type ProfileChange, type ProfileChangeRequest, type ProfileChangeRequestField } from "@/services/profile-change-requests";
 
-type RequestField = "name" | "surname" | "email" | "phone" | "dateOfBirth" | "aadhaar" | "pan" | "drivingLicence";
+type RequestField = Exclude<ProfileChangeRequestField, "aadhaar" | "pan" | "drivingLicence">;
 type RequestFieldDefinition = { key: RequestField; label: string; inputType: string };
-type RequestChange = {
-  field: RequestField;
-  label: string;
-  currentValue: string;
-  requestedValue: string;
-};
-type SavedChangeRequest = {
-  id: string;
-  userId: string;
-  role: "customer" | "employer";
-  createdAt: string;
-  status: "pending";
-  changes: RequestChange[];
-};
-
-const REQUESTS_KEY = "medicine-platform-profile-change-requests";
 const inputClass = "box-border h-[50px] w-full min-w-0 rounded-xl border border-line bg-white px-4 text-base text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:cursor-not-allowed disabled:border-slate-400 disabled:bg-slate-200 disabled:text-slate-700 disabled:opacity-100 disabled:shadow-inner";
 const labelClass = "mb-1 block text-sm font-semibold text-ink";
 const lockedLabelClass = "mb-1 block text-sm font-semibold text-slate-600";
@@ -34,10 +19,7 @@ const initialRequestedValues: Record<RequestField, string> = {
   surname: "",
   email: "",
   phone: "",
-  dateOfBirth: "",
-  aadhaar: "",
-  pan: "",
-  drivingLicence: ""
+  dateOfBirth: ""
 };
 
 export function RaiseARequestPage() {
@@ -46,7 +28,7 @@ export function RaiseARequestPage() {
   const [patientDetails, setPatientDetails] = useState<RegistrationDetails | null>(null);
   const [employerDetails, setEmployerDetails] = useState<ReturnType<typeof getEmployerProfileDetails>>(null);
   const [isProfileLoaded, setIsProfileLoaded] = useState(false);
-  const [requestedValues, setRequestedValues] = useState(initialRequestedValues);
+  const [requestedValues, setRequestedValues] = useState({ ...initialRequestedValues });
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
@@ -77,10 +59,7 @@ export function RaiseARequestPage() {
     surname: employerDetails?.surname ?? patientDetails?.surname ?? (nameParts.length > 1 ? nameParts[nameParts.length - 1] : ""),
     email: employerDetails?.email || patientDetails?.email || accountUser.email || "",
     phone: employerDetails?.phone || patientDetails?.phone || accountUser.phone || "",
-    dateOfBirth: patientDetails?.dateOfBirth || "",
-    aadhaar: employerDetails?.aadhaar || "",
-    pan: employerDetails?.pan || "",
-    drivingLicence: employerDetails?.drivingLicence || ""
+    dateOfBirth: patientDetails?.dateOfBirth || ""
   };
   const nameFieldGroups: RequestFieldDefinition[][] = [
     [{ key: "name", label: "First name", inputType: "text" }],
@@ -90,10 +69,7 @@ export function RaiseARequestPage() {
     ? [
     ...nameFieldGroups,
     [{ key: "email", label: "Email address", inputType: "email" }],
-    [{ key: "phone", label: "Contact number", inputType: "tel" }],
-    [{ key: "aadhaar", label: "Aadhaar number", inputType: "text" }],
-    [{ key: "pan", label: "PAN number", inputType: "text" }],
-    [{ key: "drivingLicence", label: "Driving licence number", inputType: "text" }]
+    [{ key: "phone", label: "Contact number", inputType: "tel" }]
     ]
     : [
     ...nameFieldGroups,
@@ -107,7 +83,7 @@ export function RaiseARequestPage() {
     setError(null);
     setSubmitted(false);
 
-    const changes: RequestChange[] = fieldGroups.flatMap((group) => group.flatMap(({ key, label }) => {
+    const changes: ProfileChange[] = fieldGroups.flatMap((group) => group.flatMap(({ key, label }) => {
       const enteredValue = requestedValues[key].trim();
       if (!enteredValue) return [];
 
@@ -139,20 +115,19 @@ export function RaiseARequestPage() {
       return;
     }
 
-    const request: SavedChangeRequest = {
+    const request: ProfileChangeRequest = {
       id: crypto.randomUUID(),
       userId: accountUser.id,
       role: isEmployer ? "employer" : "customer",
+      accountName: [currentValues.name, currentValues.surname].filter(Boolean).join(" "),
+      accountPhone: currentValues.phone,
       createdAt: new Date().toISOString(),
       status: "pending",
       changes
     };
 
     try {
-      const savedRequests = window.localStorage.getItem(REQUESTS_KEY);
-      const parsedRequests: unknown = savedRequests ? JSON.parse(savedRequests) : [];
-      if (!Array.isArray(parsedRequests)) throw new Error("Saved requests are not in the expected format.");
-      window.localStorage.setItem(REQUESTS_KEY, JSON.stringify([...parsedRequests, request]));
+      saveProfileChangeRequest(request);
       setRequestedValues({ ...initialRequestedValues });
       setSubmitted(true);
     } catch (cause) {

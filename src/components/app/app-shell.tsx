@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/auth/auth-context";
 import { normalizePhoneInput } from "@/auth/service";
-import { applicationNavigation, raiseRequestNavigation } from "@/config/navigation";
+import { applicationNavigation, raiseRequestNavigation, reviewPendingRequestsNavigation } from "@/config/navigation";
 import { useHealthcareBooking } from "@/services/booking-context";
 
 function initials(name: string) {
@@ -22,6 +22,7 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
   const isAccountPage = pathname === "/app/account";
   const isEmployerAccountEdit = pathname === "/app/account/edit";
   const isRaiseRequestPage = pathname === "/app/raise-a-request";
+  const isReviewPendingRequestsPage = pathname === "/app/review-pending-requests";
   const [isPatientLookupOpen, setIsPatientLookupOpen] = useState(false);
   const [patientLookupAction, setPatientLookupAction] = useState<"book" | "edit">("book");
   const [patientPhone, setPatientPhone] = useState("");
@@ -80,7 +81,9 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
     return <main className="grid min-h-screen place-items-center bg-cloud" aria-live="polite"><p className="text-sm font-medium text-slate-600">Preparing your workspace...</p></main>;
   }
 
-  const visibleNavigation = [...applicationNavigation, raiseRequestNavigation];
+  const visibleNavigation = user.role === "employer"
+    ? [...applicationNavigation, reviewPendingRequestsNavigation, raiseRequestNavigation]
+    : [...applicationNavigation, raiseRequestNavigation];
 
   return (
     <div className="min-h-screen bg-cloud text-ink">
@@ -144,15 +147,15 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
               </button>
             </div>
           </div>
-          <nav aria-label="Mobile navigation" className={`grid ${user.role === "employer" ? "grid-cols-5" : "grid-cols-4"} gap-1 border-t border-line px-4 py-2 lg:hidden sm:px-8`}>
+          <nav aria-label="Mobile navigation" className="flex gap-1 overflow-x-auto border-t border-line px-4 py-2 lg:hidden sm:px-8">
             {visibleNavigation.map(({ href, label, icon: Icon, exact }) => {
               const active = exact ? pathname === href : pathname.startsWith(href);
-              return <Link key={href} aria-current={active ? "page" : undefined} className={`inline-flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${active ? "bg-mint text-brand" : "text-slate-600 hover:bg-slate-50"}`} href={href}><Icon size={16} aria-hidden="true" /><span className="truncate">{label}</span></Link>;
+              return <Link key={href} aria-current={active ? "page" : undefined} className={`inline-flex min-w-[68px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${active ? "bg-mint text-brand" : "text-slate-600 hover:bg-slate-50"}`} href={href}><Icon size={16} aria-hidden="true" /><span className="w-full truncate text-center">{label}</span></Link>;
             })}
-            {user.role === "employer" && <button type="button" aria-label="Edit patient details" onClick={() => openPatientLookup("edit")} className="inline-flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><UserRoundPen size={16} aria-hidden="true" /><span className="truncate">Edit patients</span></button>}
+            {user.role === "employer" && <button type="button" aria-label="Edit patient details" onClick={() => openPatientLookup("edit")} className="inline-flex min-w-[68px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><UserRoundPen size={16} aria-hidden="true" /><span className="w-full truncate text-center">Edit patients</span></button>}
           </nav>
         </header>
-        <main className={`mx-auto w-full ${isLabTestsCatalog || isAccountPage || isEmployerAccountEdit || isRaiseRequestPage ? "max-w-7xl" : "max-w-6xl"} px-5 sm:px-8 ${isLabTestsCatalog ? "py-8 sm:py-10" : isAccountPage ? "py-3 sm:py-4" : "py-5 sm:py-6"}`}>
+        <main className={`mx-auto w-full ${isReviewPendingRequestsPage ? "max-w-none" : isLabTestsCatalog || isAccountPage || isEmployerAccountEdit || isRaiseRequestPage ? "max-w-7xl" : "max-w-6xl"} px-5 sm:px-8 ${isLabTestsCatalog ? "py-8 sm:py-10" : isAccountPage ? "py-3 sm:py-4" : "py-5 sm:py-6"}`}>
           {children}
           <footer className={`flex items-center justify-between gap-4 border-t border-line text-xs text-slate-500 ${isLabTestsCatalog ? "mt-16 pt-5" : isAccountPage ? "mt-4 pt-3" : "mt-8 pt-5"}`}>
             <span>Medicine Platform POC</span>
