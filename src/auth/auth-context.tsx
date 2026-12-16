@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { normalizePhoneInput, requestPhoneOtp, signInWithEmailMockService, signInWithPhoneOtp } from "@/auth/service";
 import type { AuthSession, AuthUser, EmployerRegistrationDetails, RegistrationDetails, SignInCredentials } from "@/auth/types";
 
+type EmployerProfileDetails = Omit<EmployerRegistrationDetails, "password">;
+
 type AuthContextValue = {
   user: AuthUser | null;
   isReady: boolean;
@@ -11,6 +13,9 @@ type AuthContextValue = {
   sendPhoneOtp: (phone: string) => Promise<void>;
   registerUser: (details: RegistrationDetails, rememberMe: boolean) => Promise<void>;
   registerEmployer: (details: EmployerRegistrationDetails, rememberMe: boolean) => Promise<void>;
+  updatePatientDetails: (originalPhone: string, details: RegistrationDetails) => void;
+  getEmployerProfileDetails: (email: string) => EmployerProfileDetails | null;
+  updateEmployerProfile: (details: EmployerProfileDetails) => void;
   getRegistrationDetails: (phone: string) => RegistrationDetails | null;
   findPatientByPhone: (phone: string) => RegistrationDetails | null;
   signOut: () => void;
@@ -129,6 +134,51 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     setUser(user);
   }, []);
 
+  const updatePatientDetails = useCallback((originalPhone: string, details: RegistrationDetails) => {
+    if (user?.role !== "employer") throw new Error("Only employer admins can update patient details.");
+
+    const normalizedOriginalPhone = normalizePhoneInput(originalPhone);
+    const normalizedPhone = normalizePhoneInput(details.phone);
+    if (!/^\+91[6-9]\d{9}$/.test(normalizedPhone)) {
+      throw new Error("Enter a valid 10-digit Indian mobile number.");
+    }
+
+    const registeredUsers = readRegisteredUsers();
+    const savedDetails = readSavedRegistrationDetails();
+    const hasRegisteredUser = registeredUsers.some((registeredUser) => normalizePhoneInput(registeredUser.phone ?? "") === normalizedOriginalPhone);
+    const hasSavedDetails = savedDetails.some((saved) => normalizePhoneInput(saved.phone) === normalizedOriginalPhone);
+    if (!hasRegisteredUser && !hasSavedDetails && normalizedOriginalPhone !== DEMO_PHONE) {
+      throw new Error("No patient was found with that mobile number.");
+    }
+
+    const phoneAlreadyInUse = registeredUsers.some((registeredUser) => {
+      const registeredPhone = normalizePhoneInput(registeredUser.phone ?? "");
+      return registeredPhone === normalizedPhone && registeredPhone !== normalizedOriginalPhone;
+    }) || savedDetails.some((saved) => {
+      const savedPhone = normalizePhoneInput(saved.phone);
+      return savedPhone === normalizedPhone && savedPhone !== normalizedOriginalPhone;
+    });
+    if (phoneAlreadyInUse) throw new Error("That mobile number is already associated with another patient.");
+
+    const updatedDetails: RegistrationDetails = {
+      ...details,
+      email: details.email.trim().toLowerCase(),
+      phone: normalizedPhone
+    };
+    const existingUser = registeredUsers.find((registeredUser) => normalizePhoneInput(registeredUser.phone ?? "") === normalizedOriginalPhone);
+    const updatedUser: AuthUser = {
+      id: normalizedPhone,
+      name: [updatedDetails.name, updatedDetails.surname].filter(Boolean).join(" "),
+      email: updatedDetails.email,
+      phone: normalizedPhone,
+      role: "customer"
+    };
+    const nextUsers = registeredUsers.filter((registeredUser) => normalizePhoneInput(registeredUser.phone ?? "") !== normalizedOriginalPhone);
+    window.localStorage.setItem(REGISTERED_USERS_KEY, JSON.stringify([...nextUsers, { ...existingUser, ...updatedUser }]));
+    const nextSavedDetails = savedDetails.filter((saved) => normalizePhoneInput(saved.phone) !== normalizedOriginalPhone);
+    window.localStorage.setItem(REGISTRATION_DETAILS_KEY, JSON.stringify([...nextSavedDetails, updatedDetails]));
+  }, [user]);
+
   const registerEmployer = useCallback(async (details: EmployerRegistrationDetails, rememberMe: boolean) => {
     const normalizedEmail = details.email.trim().toLowerCase();
     const normalizedPhone = normalizePhoneInput(details.phone);
@@ -147,6 +197,49 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     storage.setItem(SESSION_KEY, JSON.stringify({ user }));
     setUser(user);
   }, []);
+
+  const getEmployerProfileDetails = useCallback((email: string) => {
+    const employer = readEmployers().find((savedEmployer) => savedEmployer.email.toLowerCase() === email.trim().toLowerCase());
+    if (!employer) return null;
+    return {
+      name: employer.name,
+      surname: employer.surname,
+      email: employer.email,
+      phone: employer.phone,
+      businessName: employer.businessName,
+      businessType: employer.businessType,
+      address: employer.address,
+      addressLine2: employer.addressLine2,
+      addressLine3: employer.addressLine3,
+      city: employer.city,
+      state: employer.state,
+      postalCode: employer.postalCode,
+      aadhaar: employer.aadhaar,
+      pan: employer.pan,
+      drivingLicence: employer.drivingLicence
+    };
+  }, []);
+
+  const updateEmployerProfile = useCallback((details: EmployerProfileDetails) => {
+    if (user?.role !== "employer") throw new Error("Only employer accounts can update employer profile details.");
+
+    const normalizedEmail = user.email.trim().toLowerCase();
+    const employers = readEmployers();
+    const existing = employers.find((employer) => employer.email.toLowerCase() === normalizedEmail);
+    const nameParts = user.name.trim().split(/\s+/);
+    const updatedUser = { ...user };
+    const updatedEmployer: EmployerRegistrationDetails & { user: AuthUser } = {
+      ...details,
+      name: existing?.name ?? nameParts[0] ?? "",
+      surname: existing?.surname ?? nameParts.slice(1).join(" "),
+      email: normalizedEmail,
+      phone: normalizePhoneInput(user.phone ?? details.phone),
+      password: existing?.password ?? "",
+      user: updatedUser
+    };
+    const updatedEmployers = employers.filter((employer) => employer.email.toLowerCase() !== normalizedEmail);
+    window.localStorage.setItem(EMPLOYERS_KEY, JSON.stringify([...updatedEmployers, updatedEmployer]));
+  }, [user]);
 
   const getRegistrationDetails = useCallback((phone: string) => {
     const normalizedPhone = normalizePhoneInput(phone);
@@ -198,7 +291,7 @@ export function AuthProvider({ children }: Readonly<{ children: React.ReactNode 
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, getRegistrationDetails, findPatientByPhone, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, getRegistrationDetails, findPatientByPhone, signOut]);
+  const value = useMemo(() => ({ user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, updatePatientDetails, getEmployerProfileDetails, updateEmployerProfile, getRegistrationDetails, findPatientByPhone, signOut }), [user, isReady, signIn, sendPhoneOtp, registerUser, registerEmployer, updatePatientDetails, getEmployerProfileDetails, updateEmployerProfile, getRegistrationDetails, findPatientByPhone, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

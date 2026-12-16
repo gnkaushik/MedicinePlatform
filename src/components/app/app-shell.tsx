@@ -19,7 +19,9 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
   const { user, isReady, signOut, findPatientByPhone } = useAuth();
   const { startEmployerPatientBooking } = useHealthcareBooking();
   const isLabTestsCatalog = pathname === "/lab-tests";
+  const isAccountPage = pathname === "/app/account";
   const [isPatientLookupOpen, setIsPatientLookupOpen] = useState(false);
+  const [patientLookupAction, setPatientLookupAction] = useState<"book" | "edit">("book");
   const [patientPhone, setPatientPhone] = useState("");
   const [patientLookupError, setPatientLookupError] = useState<string | null>(null);
 
@@ -32,7 +34,8 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
     router.replace("/sign-in");
   }
 
-  function openPatientLookup() {
+  function openPatientLookup(action: "book" | "edit" = "book") {
+    setPatientLookupAction(action);
     setPatientPhone("");
     setPatientLookupError(null);
     setIsPatientLookupOpen(true);
@@ -47,11 +50,21 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
       return;
     }
     if (user?.role !== "employer") {
-      setPatientLookupError("Only employer admins can book for a patient.");
+      setPatientLookupError("Only employer admins can perform this action.");
       return;
     }
 
     const patient = findPatientByPhone(normalizedPhone);
+    if (patientLookupAction === "edit") {
+      if (!patient) {
+        setPatientLookupError("No patient was found with that mobile number.");
+        return;
+      }
+      setIsPatientLookupOpen(false);
+      router.push(`/register?mode=admin-edit&phone=${encodeURIComponent(normalizedPhone)}`);
+      return;
+    }
+
     setIsPatientLookupOpen(false);
     if (patient) {
       startEmployerPatientBooking(patient, { name: user.name, email: user.email, phone: user.phone });
@@ -77,9 +90,19 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
           {applicationNavigation.map(({ href, label, icon: Icon, exact }) => {
             const active = exact ? pathname === href : pathname.startsWith(href);
             return (
-              <Link key={href} aria-current={active ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${active ? "bg-mint text-brand" : "text-slate-600 hover:bg-slate-50 hover:text-ink"}`} href={href}>
-                <Icon size={18} aria-hidden="true" />{label}
-              </Link>
+              <div key={href}>
+                <Link aria-current={active ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${active ? "bg-mint text-brand" : "text-slate-600 hover:bg-slate-50 hover:text-ink"}`} href={href}>
+                  <Icon size={18} aria-hidden="true" />{label}
+                </Link>
+                {user.role === "employer" && href === "/lab-tests" && <>
+                  <button type="button" onClick={() => openPatientLookup("book")} className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                    <UserRoundPlus size={18} aria-hidden="true" />Book For A Patient
+                  </button>
+                  <button type="button" onClick={() => openPatientLookup("edit")} className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                    <UserRoundPen size={18} aria-hidden="true" />Edit Patient Details
+                  </button>
+                </>}
+              </div>
             );
           })}
         </nav>
@@ -104,10 +127,10 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
             <p className="hidden text-sm font-medium text-slate-500 lg:block">{user.role === "employer" ? "Employer admin workspace" : "Care workspace"}</p>
             <div className="ml-auto flex items-center gap-3">
               {user.role === "employer" && <>
-                <button type="button" onClick={openPatientLookup} className="hidden items-center gap-2 rounded-xl border border-brand bg-mint px-3 py-2 text-sm font-semibold text-brand transition hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:inline-flex">
+                <button type="button" onClick={() => openPatientLookup("book")} className="hidden items-center gap-2 rounded-xl border border-brand bg-mint px-3 py-2 text-sm font-semibold text-brand transition hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:inline-flex">
                   <UserRoundPlus size={16} aria-hidden="true" /> Book For A Patient
                 </button>
-                <button type="button" aria-label="Book for a patient" title="Book For A Patient" onClick={openPatientLookup} className="grid size-10 place-items-center rounded-xl text-brand transition hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:hidden"><UserRoundPlus size={18} aria-hidden="true" /></button>
+                <button type="button" aria-label="Book for a patient" title="Book For A Patient" onClick={() => openPatientLookup("book")} className="grid size-10 place-items-center rounded-xl text-brand transition hover:bg-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:hidden"><UserRoundPlus size={18} aria-hidden="true" /></button>
               </>}
               <span className="hidden max-w-48 truncate text-sm font-medium text-ink sm:block">{user.role === "employer" ? `${user.name} (Admin)` : user.name}</span>
               {user.role !== "employer" && <>
@@ -123,16 +146,17 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
               </button>
             </div>
           </div>
-          <nav aria-label="Mobile navigation" className="grid grid-cols-3 gap-1 border-t border-line px-4 py-2 lg:hidden sm:px-8">
+          <nav aria-label="Mobile navigation" className={`grid ${user.role === "employer" ? "grid-cols-4" : "grid-cols-3"} gap-1 border-t border-line px-4 py-2 lg:hidden sm:px-8`}>
             {applicationNavigation.map(({ href, label, icon: Icon, exact }) => {
               const active = exact ? pathname === href : pathname.startsWith(href);
               return <Link key={href} aria-current={active ? "page" : undefined} className={`inline-flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${active ? "bg-mint text-brand" : "text-slate-600 hover:bg-slate-50"}`} href={href}><Icon size={16} aria-hidden="true" /><span className="truncate">{label}</span></Link>;
             })}
+            {user.role === "employer" && <button type="button" aria-label="Edit patient details" onClick={() => openPatientLookup("edit")} className="inline-flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><UserRoundPen size={16} aria-hidden="true" /><span className="truncate">Edit patients</span></button>}
           </nav>
         </header>
-        <main className={`mx-auto w-full max-w-6xl px-5 sm:px-8 ${isLabTestsCatalog ? "py-8 sm:py-10" : "py-5 sm:py-6"}`}>
+        <main className={`mx-auto w-full ${isLabTestsCatalog || isAccountPage ? "max-w-7xl" : "max-w-6xl"} px-5 sm:px-8 ${isLabTestsCatalog ? "py-8 sm:py-10" : isAccountPage ? "py-3 sm:py-4" : "py-5 sm:py-6"}`}>
           {children}
-          <footer className={`flex items-center justify-between gap-4 border-t border-line pt-5 text-xs text-slate-500 ${isLabTestsCatalog ? "mt-16" : "mt-8"}`}>
+          <footer className={`flex items-center justify-between gap-4 border-t border-line text-xs text-slate-500 ${isLabTestsCatalog ? "mt-16 pt-5" : isAccountPage ? "mt-4 pt-3" : "mt-8 pt-5"}`}>
             <span>Medicine Platform POC</span>
             <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-teal-500" /> Private demo workspace</span>
           </footer>
@@ -142,8 +166,8 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
         <section aria-labelledby="patient-lookup-title" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl sm:p-7" role="dialog">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold text-ink" id="patient-lookup-title">Book For A Patient</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">Enter the patient’s mobile number to check whether they already have an account.</p>
+              <h2 className="text-xl font-bold text-ink" id="patient-lookup-title">{patientLookupAction === "edit" ? "Edit Patient Details" : "Book For A Patient"}</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{patientLookupAction === "edit" ? "Enter the patient’s mobile number to find and edit their saved details." : "Enter the patient’s mobile number to check whether they already have an account."}</p>
             </div>
             <button type="button" aria-label="Close" onClick={() => setIsPatientLookupOpen(false)} className="grid size-9 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><X size={18} aria-hidden="true" /></button>
           </div>
@@ -155,7 +179,7 @@ export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) 
             {patientLookupError && <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{patientLookupError}</p>}
             <div className="flex justify-end gap-3">
               <button type="button" onClick={() => setIsPatientLookupOpen(false)} className="rounded-xl border border-line px-4 py-3 text-sm font-semibold text-slate-600 transition hover:border-brand hover:text-brand">Cancel</button>
-              <button type="submit" className="rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brandDark">Continue</button>
+              <button type="submit" className="rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brandDark">{patientLookupAction === "edit" ? "Find Patient" : "Continue"}</button>
             </div>
           </form>
         </section>
