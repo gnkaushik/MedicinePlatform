@@ -1,4 +1,4 @@
-import { House, Microscope, UserRound } from "lucide-react";
+import { House, MessageSquareText, Microscope, UserRound } from "lucide-react";
 
 export const publicNavigation = [
   { href: "/", label: "Home", icon: House, exact: true },
@@ -15,3 +15,10 @@ export const applicationNavigation = [
   publicNavigation[1],
   workspaceNavigation[1]
 ];
+
+export const raiseRequestNavigation = {
+  href: "/app/raise-a-request",
+  label: "Raise A Request",
+  icon: MessageSquareText,
+  exact: false
+};
