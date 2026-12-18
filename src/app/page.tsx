@@ -3,7 +3,7 @@ import { HomePage } from "@/components/home/home-page";
 
 export const metadata: Metadata = {
   title: "Home | Medicine Platform",
-  description: "Find familiar everyday medicines and wellness essentials in one calm, easy-to-browse place."
+  description: "Explore home collection lab tests in one calm, easy-to-use place."
 };
 
 export default function Home() {

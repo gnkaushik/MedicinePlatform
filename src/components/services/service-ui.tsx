@@ -2,13 +2,15 @@
 
 import { AppShell } from "@/components/app/app-shell";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export function ServiceRouteFrame({ children }: Readonly<{ children: React.ReactNode }>) {
   return <AppShell>{children}</AppShell>;
 }
 
 export function ServicePageHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
-  return <div className="mb-8"><p className="text-sm font-bold text-brand">{eyebrow}</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{title}</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">{description}</p></div>;
+  const isLabTestsCatalog = usePathname() === "/lab-tests";
+  return <div className={isLabTestsCatalog ? "mb-8" : "mb-5"}><p className="text-sm font-bold text-brand">{eyebrow}</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">{title}</h1><p className={`${isLabTestsCatalog ? "mt-3" : "mt-2"} max-w-2xl text-sm leading-6 text-slate-600`}>{description}</p></div>;
 }
 
 export function ServiceCard({ children, className = "" }: Readonly<{ children: React.ReactNode; className?: string }>) {
@@ -25,8 +27,8 @@ export function StatusNote({ children }: Readonly<{ children: React.ReactNode }>
   return <p className="mt-5 rounded-xl border border-line bg-cloud px-4 py-3 text-xs leading-5 text-slate-600">{children}</p>;
 }
 
-export function MissingSelection({ title, description, href, linkText }: { title: string; description: string; href: string; linkText: string }) {
-  return <section className="rounded-3xl border border-dashed border-line bg-white px-6 py-14 text-center shadow-soft"><h1 className="text-xl font-bold text-ink">{title}</h1><p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">{description}</p><Link href={href} className="mt-5 inline-flex rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">{linkText}</Link></section>;
+export function MissingSelection({ title, description, href, linkText, onClear }: { title: string; description: string; href: string; linkText: string; onClear?: () => void }) {
+  return <section className="rounded-3xl border border-dashed border-line bg-white px-6 py-14 text-center shadow-soft"><h1 className="text-xl font-bold text-ink">{title}</h1><p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">{description}</p>{onClear ? <button type="button" onClick={onClear} className="mt-5 inline-flex rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">{linkText}</button> : <Link href={href} className="mt-5 inline-flex rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">{linkText}</Link>}</section>;
 }
 
 export function FormField({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {

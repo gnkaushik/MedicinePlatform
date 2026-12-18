@@ -1,17 +1,31 @@
-import { Activity, ClipboardList, FileText, House, Microscope, Pill, Stethoscope, UserRound } from "lucide-react";
+import { ClipboardList, House, MessageSquareText, Microscope, UserRound } from "lucide-react";
 
 export const publicNavigation = [
   { href: "/", label: "Home", icon: House, exact: true },
-  { href: "/medicines", label: "Medicines", icon: Pill, exact: false },
-  { href: "/lab-tests", label: "Lab tests", icon: Microscope, exact: false },
-  { href: "/consultations", label: "Consultations", icon: Stethoscope, exact: false }
+  { href: "/lab-tests", label: "Lab tests", icon: Microscope, exact: false }
 ];
 
 export const workspaceNavigation = [
-  { href: "/app", label: "Overview", icon: Activity, exact: true },
-  { href: "/orders", label: "Orders", icon: ClipboardList, exact: false },
-  { href: "/prescriptions", label: "Prescriptions", icon: FileText, exact: false },
+  { href: "/app", label: "Home", icon: House, exact: true },
   { href: "/app/account", label: "Account", icon: UserRound, exact: false }
 ];
 
-export const applicationNavigation = [...publicNavigation, ...workspaceNavigation];
+export const applicationNavigation = [
+  workspaceNavigation[0],
+  publicNavigation[1],
+  workspaceNavigation[1]
+];
+
+export const raiseRequestNavigation = {
+  href: "/app/raise-a-request",
+  label: "Raise A Request",
+  icon: MessageSquareText,
+  exact: false
+};
+
+export const reviewPendingRequestsNavigation = {
+  href: "/app/review-pending-requests",
+  label: "Review Pending Requests",
+  icon: ClipboardList,
+  exact: false
+};

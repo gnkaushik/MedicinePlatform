@@ -10,7 +10,7 @@ export default function NotFound() {
       <p className="mt-3 text-sm leading-6 text-slate-600">That page may have moved, or its sample item may no longer be available.</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link href="/" className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"><ArrowLeft size={16} aria-hidden="true" />Back to home</Link>
-        <Link href="/medicines" className="inline-flex items-center gap-2 rounded-xl border border-line px-4 py-3 text-sm font-bold text-ink hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Browse medicines</Link>
+        <Link href="/lab-tests" className="inline-flex items-center gap-2 rounded-xl border border-line px-4 py-3 text-sm font-bold text-ink hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Browse lab tests</Link>
       </div>
     </section>
   </main>;

@@ -1,123 +1,112 @@
 "use client";
 
-import { useEffect, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, CheckCircle2, Clock3, FlaskConical, MapPin, Stethoscope } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, CheckCircle2, Clock3, FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { consultationTypeLabels, formatServiceDate, mockDoctors, mockLabTests } from "@/data/healthcare-services";
+import { formatServiceDate, mockLabTests } from "@/data/healthcare-services";
 import { useAuth } from "@/auth/auth-context";
+import { normalizePhoneInput, requestPhoneOtp, signInWithPhoneOtp } from "@/auth/service";
 import { useHealthcareBooking } from "@/services/booking-context";
-import { formatMoney } from "@/orders/pricing";
 import { BookingSteps, FormField, inputClass, MissingSelection, ServiceCard, ServicePageHeading, ServiceRouteFrame, StatusNote } from "@/components/services/service-ui";
 
+const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const stages = ["Your details", "Review", "Confirmation"];
-
-function dateLabel(date: string) {
-  return formatServiceDate(date);
-}
-
-function timeLabel(bookedAt: string) {
-  return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(bookedAt));
-}
-
-function ReviewRow({ label, value }: { label: string; value: string }) {
-  return <div className="flex flex-col gap-1 border-b border-line py-3 last:border-0 sm:flex-row sm:justify-between sm:gap-4"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</dt><dd className="break-words text-sm font-semibold text-ink sm:text-right">{value}</dd></div>;
-}
-
-export function ConsultationDetailsPage() {
-  const router = useRouter();
-  const { user } = useAuth();
-  const { consultation, updateConsultation } = useHealthcareBooking();
-  const doctor = mockDoctors.find((entry) => entry.id === consultation.doctorId);
-
-  useEffect(() => {
-    if (user) updateConsultation({ patientName: consultation.patientName || user.name, email: consultation.email || user.email });
-  }, [user, consultation.patientName, consultation.email, updateConsultation]);
-
-  if (!doctor || !consultation.date || !consultation.time) return <ServiceRouteFrame><MissingSelection title="Choose your consultation time first" description="Select a doctor, consultation type, date, and time before adding your contact details." href="/consultations" linkText="Choose a doctor" /></ServiceRouteFrame>;
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    router.push("/consultations/booking/review");
-  }
-
-  return <ServiceRouteFrame><BookingSteps labels={stages} active={0} /><Link href={`/consultations/${doctor.id}`} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><ArrowLeft size={16} aria-hidden="true" />Edit date or time</Link><ServicePageHeading eyebrow="Doctor consultation · step 1 of 3" title="Who is the appointment for?" description="Add the contact details for this sample booking." />
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"><form onSubmit={submit} className="space-y-6"><ServiceCard><h2 className="text-lg font-bold text-ink">Patient contact details</h2><div className="mt-5 grid gap-4 sm:grid-cols-2"><FormField label="Patient name"><input required autoComplete="name" value={consultation.patientName} onChange={(event) => updateConsultation({ patientName: event.target.value })} className={inputClass} placeholder="Full name" /></FormField><FormField label="Email address"><input required type="email" autoComplete="email" value={consultation.email} onChange={(event) => updateConsultation({ email: event.target.value })} className={inputClass} placeholder="you@example.com" /></FormField><FormField label="Phone number"><input required type="tel" autoComplete="tel" pattern="[0-9+() -]{8,}" value={consultation.phone} onChange={(event) => updateConsultation({ phone: event.target.value })} className={inputClass} placeholder="Contact number" /></FormField></div></ServiceCard><div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between"><Link href={`/consultations/${doctor.id}`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 py-3 text-sm font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><ArrowLeft size={16} aria-hidden="true" />Back</Link><button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Review consultation <ArrowRight size={16} aria-hidden="true" /></button></div></form>
-      <aside className="h-fit rounded-2xl border border-line bg-white p-5 shadow-soft sm:p-6"><h2 className="text-lg font-bold text-ink">Appointment</h2><p className="mt-3 font-semibold text-ink">{doctor.name}</p><p className="mt-1 text-sm text-slate-600">{consultationTypeLabels[consultation.consultationType]}</p><p className="mt-3 flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} className="text-brand" aria-hidden="true" />{dateLabel(consultation.date)}</p><p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><Clock3 size={16} className="text-brand" aria-hidden="true" />{consultation.time}</p><p className="mt-5 border-t border-line pt-4 text-xl font-bold text-ink">{formatMoney.format(doctor.price)}</p></aside></div>
-  </ServiceRouteFrame>;
-}
-
-export function ConsultationReviewPage() {
-  const router = useRouter();
-  const { consultation, confirmConsultation } = useHealthcareBooking();
-  const doctor = mockDoctors.find((entry) => entry.id === consultation.doctorId);
-  if (!doctor || !consultation.date || !consultation.time || !consultation.patientName || !consultation.email || !consultation.phone) return <ServiceRouteFrame><MissingSelection title="Consultation details are incomplete" description="Complete the doctor, time, and patient details before reviewing this booking." href="/consultations" linkText="Start a consultation booking" /></ServiceRouteFrame>;
-
-  function confirm() {
-    const booking = confirmConsultation();
-    if (booking) router.push("/consultations/booking/confirmation");
-  }
-
-  return <ServiceRouteFrame><BookingSteps labels={stages} active={1} /><Link href="/consultations/booking/details" className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><ArrowLeft size={16} aria-hidden="true" />Edit patient details</Link><ServicePageHeading eyebrow="Doctor consultation · step 2 of 3" title="Review your booking" description="Check the appointment and contact information before confirming the sample booking." />
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"><ServiceCard><h2 className="flex items-center gap-2 text-lg font-bold text-ink"><Stethoscope size={19} className="text-brand" aria-hidden="true" />Appointment</h2><dl className="mt-3"><ReviewRow label="Doctor" value={`${doctor.name} · ${doctor.specialty}`} /><ReviewRow label="Consultation type" value={consultationTypeLabels[consultation.consultationType]} /><ReviewRow label="Date" value={dateLabel(consultation.date)} /><ReviewRow label="Time" value={consultation.time} /></dl><h2 className="mt-6 border-t border-line pt-5 text-lg font-bold text-ink">Patient</h2><dl className="mt-2"><ReviewRow label="Name" value={consultation.patientName} /><ReviewRow label="Email" value={consultation.email} /><ReviewRow label="Phone" value={consultation.phone} /></dl></ServiceCard><aside className="h-fit rounded-2xl border border-line bg-white p-5 shadow-soft sm:p-6"><h2 className="text-lg font-bold text-ink">Fee summary</h2><div className="mt-5 flex justify-between gap-4 border-t border-line pt-4 text-base font-bold text-ink"><span>Consultation fee</span><span>{formatMoney.format(doctor.price)}</span></div><p className="mt-3 text-xs leading-5 text-slate-500">No payment will be collected in this prototype.</p><button onClick={confirm} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Confirm booking <Check size={16} aria-hidden="true" /></button></aside></div>
-  </ServiceRouteFrame>;
-}
-
-export function ConsultationConfirmationPage() {
-  const { consultationConfirmation } = useHealthcareBooking();
-  const booking = consultationConfirmation;
-  const doctor = booking ? mockDoctors.find((entry) => entry.id === booking.doctorId) : null;
-  if (!booking || !doctor) return <ServiceRouteFrame><MissingSelection title="No consultation booking to show" description="Confirmed bookings are kept in temporary demo state for this session." href="/consultations" linkText="Browse consultations" /></ServiceRouteFrame>;
-  return <ServiceRouteFrame><div className="mx-auto max-w-2xl"><div className="mb-6 grid size-16 place-items-center rounded-3xl bg-mint text-brand"><CheckCircle2 size={32} aria-hidden="true" /></div><p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">Consultation confirmed</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">Your appointment is reserved.</h1><p className="mt-3 text-sm leading-6 text-slate-600">Your sample consultation details are ready. This prototype does not contact a clinic or launch a video call.</p><ServiceCard className="mt-7"><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Mock appointment number</p><p className="mt-2 break-all text-2xl font-bold text-ink">{booking.id}</p><dl className="mt-4"><ReviewRow label="Doctor" value={`${doctor.name} · ${doctor.specialty}`} /><ReviewRow label="Consultation" value={consultationTypeLabels[booking.consultationType]} /><ReviewRow label="Date and time" value={`${dateLabel(booking.date)} · ${booking.time}`} /><ReviewRow label="Patient" value={booking.patientName} /><ReviewRow label="Booked" value={timeLabel(booking.bookedAt)} /><ReviewRow label="Sample fee" value={formatMoney.format(doctor.price)} /></dl></ServiceCard><StatusNote>This confirmation is only in memory for this demo session. No clinician, live calendar, payment provider, or video service was contacted.</StatusNote><div className="mt-6 flex flex-col gap-3 sm:flex-row"><Link href="/consultations" className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Browse consultations <ArrowRight size={16} aria-hidden="true" /></Link><Link href="/app" className="inline-flex flex-1 items-center justify-center rounded-xl border border-line bg-white px-5 py-3 text-sm font-bold text-ink hover:bg-cloud focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Care workspace</Link></div></div></ServiceRouteFrame>;
-}
+const dateLabel = (value: string) => formatServiceDate(value);
 
 export function LabBookingDetailsPage() {
   const router = useRouter();
   const { user } = useAuth();
   const { labBooking, updateLabBooking } = useHealthcareBooking();
-  const test = mockLabTests.find((entry) => entry.id === labBooking.testId);
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const isEmployerBooking = user?.role === "employer";
 
   useEffect(() => {
-    if (user) updateLabBooking({ patientName: labBooking.patientName || user.name, email: labBooking.email || user.email });
-  }, [user, labBooking.patientName, labBooking.email, updateLabBooking]);
+    if (!user) return;
+    if (isEmployerBooking) {
+      if (labBooking.initiatedByEmployer && labBooking.employerName === user.name && labBooking.employerEmail === user.email && labBooking.employerPhone === (user.phone ?? "")) return;
+      updateLabBooking({ initiatedByEmployer: true, employerName: user.name, employerEmail: user.email, employerPhone: user.phone ?? "" });
+    } else {
+      updateLabBooking({ patientName: labBooking.patientName || user.name, email: labBooking.email || user.email, phone: labBooking.phone || user.phone || "" });
+    }
+  }, [user, isEmployerBooking, labBooking.patientName, labBooking.email, labBooking.phone, labBooking.initiatedByEmployer, labBooking.employerName, labBooking.employerEmail, labBooking.employerPhone, updateLabBooking]);
 
-  if (!test || !labBooking.date || !labBooking.time) return <ServiceRouteFrame><MissingSelection title="Choose a collection time first" description="Select a lab test, collection date, and time before adding patient details." href="/lab-tests" linkText="Choose a lab test" /></ServiceRouteFrame>;
+  const test = mockLabTests.find((entry) => entry.id === labBooking.testId);
+  if (!test || !labBooking.date || !labBooking.time) return <ServiceRouteFrame><MissingSelection title="Choose your lab test time first" description="Select a test, collection method, date, and time before adding your details." href="/lab-tests" linkText="Choose a lab test" /></ServiceRouteFrame>;
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function verifyPatient() {
+    const normalizedPhone = normalizePhoneInput(labBooking.phone);
+    if (!/^\+91[6-9]\d{9}$/.test(normalizedPhone)) { setError("Enter a valid 10-digit Indian patient mobile number."); return; }
+    setError(null); setIsVerifying(true);
+    try {
+      if (!otpSent) { await requestPhoneOtp(normalizedPhone); setOtpSent(true); return; }
+      if (!/^\d{6}$/.test(otp)) { setError("Enter the 6-digit OTP sent to the patient."); return; }
+      await signInWithPhoneOtp(normalizedPhone, otp);
+      updateLabBooking({ phone: normalizedPhone, patientPhoneVerified: true });
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to verify the patient mobile number."); }
+    finally { setIsVerifying(false); }
+  }
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError(null);
+    if (isEmployerBooking && !labBooking.patientPhoneVerified) { setError("Verify the patient's mobile number before continuing."); return; }
     router.push("/lab-tests/booking/review");
   }
 
-  return <ServiceRouteFrame><BookingSteps labels={stages} active={0} /><Link href={`/lab-tests/${test.id}`} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><ArrowLeft size={16} aria-hidden="true" />Edit test or time</Link><ServicePageHeading eyebrow="Lab test · step 1 of 3" title="Patient and collection details" description="Tell us who the sample collection is for and where the sample should be collected." />
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"><form onSubmit={submit} className="space-y-6"><ServiceCard><h2 className="text-lg font-bold text-ink">Patient contact</h2><div className="mt-5 grid gap-4 sm:grid-cols-2"><FormField label="Patient name"><input required autoComplete="name" value={labBooking.patientName} onChange={(event) => updateLabBooking({ patientName: event.target.value })} className={inputClass} placeholder="Full name" /></FormField><FormField label="Email address"><input required type="email" autoComplete="email" value={labBooking.email} onChange={(event) => updateLabBooking({ email: event.target.value })} className={inputClass} placeholder="you@example.com" /></FormField><FormField label="Phone number"><input required type="tel" autoComplete="tel" pattern="[0-9+() -]{8,}" value={labBooking.phone} onChange={(event) => updateLabBooking({ phone: event.target.value })} className={inputClass} placeholder="Contact number" /></FormField></div></ServiceCard><ServiceCard><h2 className="flex items-center gap-2 text-lg font-bold text-ink"><MapPin size={19} className="text-brand" aria-hidden="true" />Home collection address</h2><p className="mt-1 text-sm leading-6 text-slate-600">A sample collector would visit this address in a real service. No address is sent from this demo.</p><div className="mt-5 grid gap-4 sm:grid-cols-2"><FormField label="Street address"><input required autoComplete="street-address" value={labBooking.address} onChange={(event) => updateLabBooking({ address: event.target.value })} className={inputClass} placeholder="Street and building" /></FormField><FormField label="City or town"><input required autoComplete="address-level2" value={labBooking.city} onChange={(event) => updateLabBooking({ city: event.target.value })} className={inputClass} placeholder="City" /></FormField><FormField label="Postal code"><input required autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{5,8}" value={labBooking.postalCode} onChange={(event) => updateLabBooking({ postalCode: event.target.value })} className={inputClass} placeholder="Postal code" /></FormField></div></ServiceCard><div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between"><Link href={`/lab-tests/${test.id}`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-5 py-3 text-sm font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><ArrowLeft size={16} aria-hidden="true" />Back</Link><button type="submit" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Review lab booking <ArrowRight size={16} aria-hidden="true" /></button></div></form>
-      <aside className="h-fit rounded-2xl border border-line bg-white p-5 shadow-soft sm:p-6"><h2 className="text-lg font-bold text-ink">Collection appointment</h2><p className="mt-3 font-semibold text-ink">{test.name}</p><p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} className="text-brand" aria-hidden="true" />{dateLabel(labBooking.date)}</p><p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><Clock3 size={16} className="text-brand" aria-hidden="true" />{labBooking.time}</p><p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><HouseIcon />Home collection</p><p className="mt-5 border-t border-line pt-4 text-xl font-bold text-ink">{formatMoney.format(test.price)}</p></aside></div>
-  </ServiceRouteFrame>;
-}
-
-function HouseIcon() {
-  return <MapPin size={16} className="text-brand" aria-hidden="true" />;
+  return <ServiceRouteFrame><BookingSteps labels={stages} active={0} /><Link href={`/lab-tests/${test.id}`} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-brand"><ArrowLeft size={16} aria-hidden="true" />Edit date or time</Link><ServicePageHeading eyebrow="Lab test · step 1 of 3" title="Who is the collection for?" description={isEmployerBooking ? "Add the patient details and verify their mobile number before booking." : "Add the contact and collection address details."} /><form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"><ServiceCard><h2 className="text-lg font-bold text-ink">Patient details</h2>{isEmployerBooking && <p className="mt-2 rounded-xl bg-mint px-4 py-3 text-sm text-brand">You are booking as an employer admin. Billing and the transaction reference will be shared with you and the patient.</p>}<div className="mt-5 grid gap-4 sm:grid-cols-2"><FormField label="Patient name"><input required value={labBooking.patientName} onChange={(e) => updateLabBooking({ patientName: e.target.value })} className={inputClass} /></FormField><FormField label="Email address (optional)"><input type="email" value={labBooking.email} onChange={(e) => updateLabBooking({ email: e.target.value })} className={inputClass} /></FormField><FormField label="Patient mobile number"><input required type="tel" value={labBooking.phone} onChange={(e) => updateLabBooking({ phone: e.target.value, patientPhoneVerified: false })} className={inputClass} /></FormField><FormField label="Address"><input required value={labBooking.address} onChange={(e) => updateLabBooking({ address: e.target.value })} className={inputClass} /></FormField><FormField label="City"><input required value={labBooking.city} onChange={(e) => updateLabBooking({ city: e.target.value })} className={inputClass} /></FormField><FormField label="Postal code"><input required value={labBooking.postalCode} onChange={(e) => updateLabBooking({ postalCode: e.target.value })} className={inputClass} /></FormField></div>{isEmployerBooking && <div className="mt-5 rounded-2xl border border-line bg-slate-50 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-bold text-ink">Patient mobile verification</p><p className="mt-1 text-xs text-slate-600">{labBooking.patientPhoneVerified ? "Patient mobile number verified." : otpSent ? "Enter the OTP sent to the patient." : "Send an OTP to the patient mobile number."}</p></div>{labBooking.patientPhoneVerified && <span className="rounded-full bg-mint px-3 py-1 text-xs font-bold text-brand">Verified</span>}</div>{otpSent && !labBooking.patientPhoneVerified && <input aria-label="Patient OTP" className={`${inputClass} mt-3`} inputMode="numeric" maxLength={6} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Enter 6-digit OTP" value={otp} />}{!labBooking.patientPhoneVerified && <button type="button" onClick={verifyPatient} disabled={isVerifying} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-brand px-4 py-2.5 text-sm font-bold text-brand disabled:opacity-60">{isVerifying ? "Verifying..." : otpSent ? "Verify patient OTP" : "Send patient OTP"}</button>}</div>}{error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{error}</p>}<button type="submit" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white">Review booking <ArrowRight size={16} aria-hidden="true" /></button></ServiceCard><ServiceCard><h2 className="font-bold text-ink">Collection</h2><p className="mt-3 text-sm text-slate-600">{test.name}</p><p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><CalendarDays size={16} className="text-brand" />{dateLabel(labBooking.date)}</p><p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><Clock3 size={16} className="text-brand" />{labBooking.time}</p></ServiceCard></form></ServiceRouteFrame>;
 }
 
 export function LabBookingReviewPage() {
   const router = useRouter();
   const { labBooking, confirmLabBooking } = useHealthcareBooking();
+  const [error, setError] = useState<string | null>(null);
   const test = mockLabTests.find((entry) => entry.id === labBooking.testId);
-  if (!test || !labBooking.date || !labBooking.time || !labBooking.patientName || !labBooking.email || !labBooking.phone || !labBooking.address || !labBooking.city || !labBooking.postalCode) return <ServiceRouteFrame><MissingSelection title="Lab booking details are incomplete" description="Complete the selected test, collection time, patient contact, and collection address before review." href="/lab-tests" linkText="Start a lab booking" /></ServiceRouteFrame>;
 
-  function confirm() {
-    const booking = confirmLabBooking();
-    if (booking) router.push("/lab-tests/booking/confirmation");
+  if (!test || !labBooking.date || !labBooking.time || !labBooking.patientName || !labBooking.phone || !labBooking.address || !labBooking.city || !labBooking.postalCode || (labBooking.initiatedByEmployer && !labBooking.patientPhoneVerified)) {
+    return <ServiceRouteFrame><MissingSelection title="Lab booking details are incomplete" description="Complete the collection details and patient mobile verification before reviewing." href="/lab-tests" linkText="Start a lab booking" /></ServiceRouteFrame>;
   }
 
-  return <ServiceRouteFrame><BookingSteps labels={stages} active={1} /><Link href="/lab-tests/booking/details" className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><ArrowLeft size={16} aria-hidden="true" />Edit patient details</Link><ServicePageHeading eyebrow="Lab test · step 2 of 3" title="Review your collection" description="Confirm the package, collection time, patient, address, and sample price." />
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"><ServiceCard><h2 className="flex items-center gap-2 text-lg font-bold text-ink"><FlaskConical size={19} className="text-brand" aria-hidden="true" />Test package</h2><dl className="mt-3"><ReviewRow label="Test" value={test.name} /><ReviewRow label="Includes" value={test.includedTests.join(", ")} /><ReviewRow label="Preparation" value={test.preparation} /><ReviewRow label="Collection" value="Home collection" /><ReviewRow label="Date and time" value={`${dateLabel(labBooking.date)} · ${labBooking.time}`} /></dl><h2 className="mt-6 border-t border-line pt-5 text-lg font-bold text-ink">Patient and address</h2><dl className="mt-2"><ReviewRow label="Patient" value={labBooking.patientName} /><ReviewRow label="Email" value={labBooking.email} /><ReviewRow label="Phone" value={labBooking.phone} /><ReviewRow label="Collection address" value={`${labBooking.address}, ${labBooking.city} ${labBooking.postalCode}`} /></dl></ServiceCard><aside className="h-fit rounded-2xl border border-line bg-white p-5 shadow-soft sm:p-6"><h2 className="text-lg font-bold text-ink">Price summary</h2><div className="mt-5 flex justify-between gap-4 border-t border-line pt-4 text-base font-bold text-ink"><span>Sample package</span><span>{formatMoney.format(test.price)}</span></div><p className="mt-3 text-xs leading-5 text-slate-500">No payment will be collected in this prototype.</p><button onClick={confirm} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Confirm lab booking <Check size={16} aria-hidden="true" /></button></aside></div>
+  function confirm() {
+    setError(null);
+    try {
+      const booking = confirmLabBooking();
+      if (!booking) {
+        setError("Complete all booking details before confirming.");
+        return;
+      }
+      router.push("/lab-tests/booking/confirmation");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save the booking. Please try again.");
+    }
+  }
+
+  return <ServiceRouteFrame>
+    <BookingSteps labels={stages} active={1} />
+    <Link href="/lab-tests/booking/details" className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-brand"><ArrowLeft size={16} aria-hidden="true" />Edit details</Link>
+    <ServicePageHeading eyebrow="Lab test · step 2 of 3" title="Review your booking" description="Check the collection and contact details before confirming." />
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <ServiceCard>
+        <h2 className="flex items-center gap-2 text-lg font-bold text-ink"><FlaskConical size={19} className="text-brand" />{test.name}</h2>
+        <dl className="mt-4 space-y-3 text-sm">
+          <div><dt className="text-slate-500">Collection</dt><dd className="font-semibold text-ink">{labBooking.collectionMethod === "home" ? "Home collection" : "Collection center"}</dd></div>
+          <div><dt className="text-slate-500">Date and time</dt><dd className="font-semibold text-ink">{dateLabel(labBooking.date)} · {labBooking.time}</dd></div>
+          <div><dt className="text-slate-500">Patient</dt><dd className="font-semibold text-ink">{labBooking.patientName} · {labBooking.phone}</dd></div>
+          <div><dt className="text-slate-500">Patient email</dt><dd className="font-semibold text-ink">{labBooking.email || "Not provided"}</dd></div>
+          <div><dt className="text-slate-500">Address</dt><dd className="font-semibold text-ink">{labBooking.address}, {labBooking.city} - {labBooking.postalCode}</dd></div>
+          {labBooking.initiatedByEmployer && <div><dt className="text-slate-500">Employer billing contact</dt><dd className="font-semibold text-ink">{labBooking.employerName} · {labBooking.employerEmail || labBooking.employerPhone}</dd></div>}
+        </dl>
+      </ServiceCard>
+      <aside className="h-fit rounded-2xl border border-line bg-white p-5 shadow-soft sm:p-6">
+        <p className="text-sm text-slate-500">Sample price</p>
+        <p className="mt-1 text-2xl font-bold text-ink">{money.format(test.price)}</p>
+        {error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{error}</p>}
+        <button onClick={confirm} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white">Confirm booking <Check size={16} /></button>
+      </aside>
+    </div>
   </ServiceRouteFrame>;
 }
 
-export function LabBookingConfirmationPage() {
-  const { labConfirmation } = useHealthcareBooking();
-  const booking = labConfirmation;
-  const test = booking ? mockLabTests.find((entry) => entry.id === booking.testId) : null;
-  if (!booking || !test) return <ServiceRouteFrame><MissingSelection title="No lab booking to show" description="Confirmed lab bookings are kept in temporary demo state for this session." href="/lab-tests" linkText="Browse lab tests" /></ServiceRouteFrame>;
-  return <ServiceRouteFrame><div className="mx-auto max-w-2xl"><div className="mb-6 grid size-16 place-items-center rounded-3xl bg-mint text-brand"><CheckCircle2 size={32} aria-hidden="true" /></div><p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">Lab booking confirmed</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">Your collection request is reserved.</h1><p className="mt-3 text-sm leading-6 text-slate-600">Your sample lab booking is confirmed in the current demo session. No lab service has been contacted.</p><ServiceCard className="mt-7"><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Mock booking number</p><p className="mt-2 break-all text-2xl font-bold text-ink">{booking.id}</p><dl className="mt-4"><ReviewRow label="Package" value={test.name} /><ReviewRow label="Patient" value={booking.patientName} /><ReviewRow label="Collection" value={`Home collection · ${dateLabel(booking.date)} · ${booking.time}`} /><ReviewRow label="Address" value={`${booking.address}, ${booking.city} ${booking.postalCode}`} /><ReviewRow label="Booked" value={timeLabel(booking.bookedAt)} /><ReviewRow label="Sample price" value={formatMoney.format(test.price)} /></dl></ServiceCard><StatusNote>This is a mock booking confirmation. No payment, lab, collection, or result system was contacted.</StatusNote><div className="mt-6 flex flex-col gap-3 sm:flex-row"><Link href="/lab-tests" className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-bold text-white hover:bg-brandDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Browse lab tests <ArrowRight size={16} aria-hidden="true" /></Link><Link href="/app" className="inline-flex flex-1 items-center justify-center rounded-xl border border-line bg-white px-5 py-3 text-sm font-bold text-ink hover:bg-cloud focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">Care workspace</Link></div></div></ServiceRouteFrame>;
-}
+export function LabBookingConfirmationPage() { const { labConfirmation } = useHealthcareBooking(); const test = labConfirmation ? mockLabTests.find((entry) => entry.id === labConfirmation.testId) : null; if (!labConfirmation || !test) return <ServiceRouteFrame><MissingSelection title="No lab booking to show" description="Confirmed bookings are kept temporarily in this session." href="/lab-tests" linkText="Browse lab tests" /></ServiceRouteFrame>; return <ServiceRouteFrame><BookingSteps labels={stages} active={2} /><div className="mx-auto max-w-2xl"><span className="grid size-16 place-items-center rounded-3xl bg-mint text-brand"><CheckCircle2 size={32} /></span><p className="mt-6 text-sm font-bold uppercase tracking-[0.14em] text-brand">Lab booking confirmed</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-ink">Your collection is reserved.</h1><ServiceCard className="mt-7"><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Transaction number</p><p className="mt-2 text-2xl font-bold text-ink">{labConfirmation.id}</p><p className="mt-4 font-semibold text-ink">{test.name}</p><p className="mt-2 text-sm text-slate-600">{dateLabel(labConfirmation.date)} · {labConfirmation.time}</p><div className="mt-5 border-t border-line pt-4 text-sm"><p className="font-bold text-ink">Billing details shared with</p><p className="mt-2 text-slate-600">Patient: {labConfirmation.email || labConfirmation.phone}</p>{labConfirmation.initiatedByEmployer && <p className="mt-1 text-slate-600">Employer: {labConfirmation.employerEmail || labConfirmation.employerPhone}</p>}</div></ServiceCard><StatusNote>{labConfirmation.initiatedByEmployer ? "The transaction number and billing details are shared with both the patient and the employer who placed the booking." : "This is a sample booking confirmation. No laboratory connection or payment was made."}</StatusNote></div></ServiceRouteFrame>; }

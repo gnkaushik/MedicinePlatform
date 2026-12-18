@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Your care workspace | Medicine Platform",
-  description: "Manage your sample Medicine Platform account, orders, and prescription references."
+  description: "Manage your Medicine Platform account and healthcare preferences."
 };
 
 export default function AuthenticatedLayout({ children }: Readonly<{ children: React.ReactNode }>) {
